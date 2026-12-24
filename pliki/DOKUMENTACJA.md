@@ -86,7 +86,7 @@ Tło jest rysowane na żywo za interfejsem, a panele Spotify są przezroczyste.
 
 ### Animacje
 
-- **Zmiana strony:** ładowanie w stylu ekranu startowego rusza od razu po kliknięciu, a treść wskakuje sprężyście.
+- **Zmiana strony:** strona gotowa od razu tylko wskakuje sprężyście; ładowanie w stylu ekranu startowego pojawia się dopiero, gdy wczytywanie trwa dłużej niż 0,25 s.
 - **Zmiana utworu:** stara okładka i tytuł odlatują, nowe wskakują, a od okładki rozchodzi się światło.
 - **Dodanie do polubionych lub playlisty:** pierścień, kropki i serce lub fajka, w miejsce zielonej animacji Spotify.
 - **Najechanie i kliknięcie:** przyciski i kafelki sprężynują, światło idzie za kursorem, okładki się przechylają.

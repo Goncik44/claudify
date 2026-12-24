@@ -68,11 +68,11 @@
     .sm-fx{position:fixed;pointer-events:none;z-index:60}
     /* przejscie miedzy stronami to to samo co na starcie: slupki korektora i kafelek Claudify (tylko transform/opacity) */
     .sm-load{position:fixed;inset:0;z-index:9000;pointer-events:none;overflow:hidden}
-    .sm-load .col{position:absolute;top:-44px;bottom:-44px;left:calc(var(--i) * 100% / 9);width:calc(100% / 9 + 1px);border-radius:34px;background:var(--sm-bg,#121212);animation:sm-up .24s cubic-bezier(.22,.9,.3,1) both;animation-delay:calc(var(--far) * 16ms);will-change:transform}
+    .sm-load .col{position:absolute;top:-44px;bottom:-44px;left:calc(var(--i) * 100% / 9);width:calc(100% / 9 + 1px);border-radius:34px;background:var(--sm-bg,#121212);animation:sm-up .24s cubic-bezier(.22,.9,.3,1) both;animation-delay:calc(.25s + var(--far) * 16ms);will-change:transform}
     .sm-load .col canvas{position:absolute;left:0;top:44px;width:100%;height:calc(100% - 88px);display:block}
     .sm-load .col::before,.sm-load .col::after{content:'';position:absolute;left:14px;right:14px;height:4px;border-radius:4px;background:var(--sm-accent,#1db954);box-shadow:0 0 26px 6px var(--sm-accent,#1db954)}
     .sm-load .col::before{top:0}.sm-load .col::after{bottom:0}
-    .sm-load .mark{position:absolute;left:50%;top:50%;width:136px;height:136px;margin:-68px 0 0 -68px;animation:sm-markin .48s var(--sm-bounce) .05s both;will-change:transform}
+    .sm-load .mark{position:absolute;left:50%;top:50%;width:136px;height:136px;margin:-68px 0 0 -68px;animation:sm-markin .48s var(--sm-bounce) .3s both;will-change:transform}
     .sm-load .mark>div{position:absolute;inset:0;border-radius:50%}
     .sm-load .glow{inset:-100px!important;background:radial-gradient(circle,color-mix(in srgb,var(--sm-accent,#1db954) 50%,transparent),transparent 64%);animation:sm-breathe .7s ease-in-out infinite alternate;will-change:transform,opacity}
     .sm-load .rip{border:3px solid var(--sm-accent,#1db954);opacity:0;animation:sm-rip 1.2s cubic-bezier(.16,1,.3,1) .1s infinite;will-change:transform,opacity}
@@ -140,20 +140,22 @@
   const settle = (animate) => {
     const p = pending;
     if (!p) return;
-    // slupki musza zdazyc sie zejsc, zanim zaczna odslaniac
-    const wait = animate ? 320 - (performance.now() - p.at) : 0;
+    // slupki widac dopiero po 250 ms; jesli juz ruszyly, musza zdazyc sie zejsc, zanim zaczna odslaniac
+    const age = performance.now() - p.at, shown = age >= 250;
+    const wait = animate && shown ? 570 - age : 0;
     if (wait > 0) { clearTimeout(p.opening); p.opening = setTimeout(() => settle(true), Math.ceil(wait) + 1); return; }
     pending = null;
     p.watch.disconnect(); p.timers.forEach(clearTimeout); clearTimeout(p.orphan); clearTimeout(p.opening); p.out.cancel();
     if (!animate) { p.loader.remove(); return; }
+    if (!shown) { p.loader.remove(); return reveal(0.55); } // strona gotowa szybko: sama animacja wejscia
     p.loader.classList.add('go');
     setTimeout(() => p.loader.remove(), 780);
     reveal();
   };
-  const reveal = () => {
+  const reveal = (from = 0) => {
     revealedAt = performance.now();
     const view = document.getElementById('main-view'), page = current();
-    play(view, [{ opacity: 0 }, { opacity: 1 }], 200, 0, 'ease-out');
+    play(view, [{ opacity: from }, { opacity: 1 }], 200, 0, 'ease-out');
     if (!page) return;
     const each = (selector, max, frames, duration, delay, step, easing) =>
       [...page.querySelectorAll(selector)].slice(0, max).forEach((el, i) => play(el, frames, duration, delay + i * step, easing));
@@ -196,7 +198,11 @@
     settle(false);
     const view = document.getElementById('main-view');
     if (!view || off() || document.hidden) return false;
-    const out = view.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.95)' }], { duration: 150, easing: 'ease-out', fill: 'forwards' });
+    // od razu lekkie przygaszenie, po 250 ms stara strona gasnie pod slupkami
+    const out = view.animate([
+      { opacity: 1, transform: 'scale(1)' }, { opacity: 0.55, transform: 'scale(1)', offset: 0.3 },
+      { opacity: 0.55, transform: 'scale(1)', offset: 0.625 }, { opacity: 0, transform: 'scale(.95)' },
+    ], { duration: 400, easing: 'linear', fill: 'forwards' });
     const p = (pending = { before, out, timers: [], loader: loading(), at: performance.now() });
     let soft = false;
     // gotowe = nowa strona z tytulem i pierwszymi wierszami/kafelkami (albo 250 ms po tytule)
@@ -498,7 +504,7 @@
   addEventListener('wheel', wheel, { passive: true });
   addEventListener('scroll', scrolling, { passive: true, capture: true });
 
-  window.__smAnim = { preview: loading, enter: () => reveal(false), stop: () => {
+  window.__smAnim = { preview: loading, enter: () => reveal(), stop: () => {
     clearInterval(attachTimer); flush(); Object.entries(real).forEach(([name, fn]) => { history[name] = fn; });
     settle(false); unlisten?.(); barObserver.disconnect(); sideObserver.disconnect(); clearInterval(flagTimer); dim(); flat();
     removeEventListener('click', click, true); removeEventListener('click', added, true); removeEventListener('pointerdown', press, true); removeEventListener('pointermove', hover);
