@@ -1,0 +1,12 @@
+/* Gwiazdy; #000000; #dfe6ff */
+.encore-dark-theme {
+  --background-base: #000000;
+  --background-highlight: rgba(255,255,255,.10);
+  --background-press: #000000;
+  --background-elevated-base: #0c0d12;
+  --background-elevated-highlight: #1a1c25;
+  --background-elevated-press: #000000;
+  --text-bright-accent: #dfe6ff;
+  --essential-bright-accent: #dfe6ff;
+  --sm-glass: rgba(0,0,0,.34);
+}

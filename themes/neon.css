@@ -1,0 +1,12 @@
+/* Miami Noc; #07081a; #ff5fa8 */
+.encore-dark-theme {
+  --background-base: #07081a;
+  --background-highlight: rgba(255,95,168,.15);
+  --background-press: #030309;
+  --background-elevated-base: #0f0d24;
+  --background-elevated-highlight: #1d1840;
+  --background-elevated-press: #030309;
+  --text-bright-accent: #ff5fa8;
+  --essential-bright-accent: #ff5fa8;
+  --sm-glass: rgba(5,4,16,.62);
+}

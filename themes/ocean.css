@@ -1,0 +1,12 @@
+/* Granat; #030818; #4a7ff0 */
+.encore-dark-theme {
+  --background-base: #030818;
+  --background-highlight: rgba(74,127,240,.13);
+  --background-press: #010206;
+  --background-elevated-base: #071029;
+  --background-elevated-highlight: #101f45;
+  --background-elevated-press: #010206;
+  --text-bright-accent: #4a7ff0;
+  --essential-bright-accent: #4a7ff0;
+  --sm-glass: rgba(1,3,10,.6);
+}

@@ -1,0 +1,13 @@
+/* Tryb Lekki: bez rozmyc, cieni, animacji i ruchomych teł w Spotify. Wizualizator i panel moda bez zmian. */
+*:not(#sm-viz, #sm-viz *, #sm-overlay, #sm-overlay *),
+*:not(#sm-viz, #sm-viz *, #sm-overlay, #sm-overlay *)::before,
+*:not(#sm-viz, #sm-viz *, #sm-overlay, #sm-overlay *)::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  scroll-behavior: auto !important;
+}
+/* filmiki Canvas w panelu "teraz odtwarzane" */
+.canvasVideoContainerNPV, [data-testid="canvas-video"] { display: none !important; }

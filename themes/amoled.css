@@ -1,0 +1,12 @@
+/* Świetliki; #000000; #c6ff4d */
+.encore-dark-theme {
+  --background-base: #000000;
+  --background-highlight: rgba(190,255,90,.10);
+  --background-press: #000000;
+  --background-elevated-base: #0b0f07;
+  --background-elevated-highlight: #182010;
+  --background-elevated-press: #000000;
+  --text-bright-accent: #c6ff4d;
+  --essential-bright-accent: #c6ff4d;
+  --sm-glass: rgba(0,0,0,.52);
+}

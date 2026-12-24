@@ -1,0 +1,12 @@
+/* Zachód; #16090f; #ffa14a */
+.encore-dark-theme {
+  --background-base: #16090f;
+  --background-highlight: rgba(255,160,90,.15);
+  --background-press: #0f060a;
+  --background-elevated-base: #241019;
+  --background-elevated-highlight: #3a1a27;
+  --background-elevated-press: #0f060a;
+  --text-bright-accent: #ffa14a;
+  --essential-bright-accent: #ffa14a;
+  --sm-glass: rgba(22,8,16,.64);
+}
