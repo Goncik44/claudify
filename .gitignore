@@ -1,3 +1,4 @@
 *.log
 *.err
 *.png
+!img/*.jpg
