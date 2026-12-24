@@ -1,6 +1,6 @@
 # Claudify: dokumentacja
 
-[← Strona główna](README.md)
+[← Strona główna](../README.md)
 
 Własny mod do Spotify na Windows, działający podobnie jak Spicetify. Zmienia wygląd i animacje oryginalnej aplikacji oraz dokłada wizualizator i własny ekran tekstu. Nie zawiera samego Spotify, tylko pliki, które się do niego dokłada.
 
@@ -38,6 +38,8 @@ Kliknij dwa razy **ODINSTALUJ.bat**. Wraca zwykły Spotify.
 ODINSTALUJ.bat cofa wszystkie te zmiany.
 
 ## Aktualizacje Spotify są zablokowane
+
+Komendy z tej części uruchamiaj w folderze `pliki`.
 
 Aktualizacja usunęłaby mod, więc instalator ją blokuje: Spotify nie może zapisać ani podmienić pobranej wersji. Zmieniają się tylko uprawnienia folderu, pliki programu zostają nietknięte.
 
@@ -140,10 +142,12 @@ Wyłącza animacje, rozmycia, cienie i filmiki Canvas, a tło motywu stoi w miej
 
 ## Pliki
 
+Wszystko poniżej leży w folderze `pliki`.
+
 | Plik | Za co odpowiada |
 |---|---|
-| `INSTALUJ.bat`, `install.ps1` | instalator na dwuklik |
-| `ODINSTALUJ.bat` | usuwanie |
+| `../INSTALUJ.bat`, `install.ps1` | instalator na dwuklik |
+| `../ODINSTALUJ.bat` | usuwanie |
 | `spotmod.ps1` | nakładanie i zdejmowanie moda |
 | `shortcut.ps1` | skróty na pulpicie i w menu Start (uruchamia go `spotmod.ps1`) |
 | `updates.ps1` | blokada aktualizacji: `block`, `allow`, `status` |

@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="img/banner.jpg" alt="Claudify" width="100%">
+<img src="pliki/img/banner.jpg" alt="Claudify" width="100%">
 
 # Claudify
 
 **Ładniejszy Spotify na Windows.** Żywe motywy, wizualizator do bitu, płynący tekst piosenek i animacje.
 
-<a href="https://github.com/Goncik44/claudify/releases/latest/download/Claudify.zip"><img src="https://img.shields.io/badge/%E2%AC%87%20Pobierz%20Claudify-4a7ff0?style=for-the-badge" alt="Pobierz Claudify" height="48"></a>
+<a href="https://github.com/Goncik44/claudify/releases/latest/download/Claudify.zip"><img src="pliki/img/pobierz.png" alt="Pobierz teraz" width="360"></a>
 
 Darmowe · instaluje się dwuklikiem · można w każdej chwili usunąć
 
@@ -15,7 +15,7 @@ Darmowe · instaluje się dwuklikiem · można w każdej chwili usunąć
 ## Jak zainstalować
 
 1. Miej zainstalowany **Spotify ze strony [spotify.com/download](https://www.spotify.com/download/windows/)** i zaloguj się. (Wersja z Microsoft Store nie zadziała.)
-2. Kliknij **Pobierz Claudify** powyżej i rozpakuj ZIP (prawy przycisk → *Wyodrębnij wszystkie*).
+2. Kliknij **Pobierz teraz** powyżej i rozpakuj ZIP (prawy przycisk → *Wyodrębnij wszystkie*).
 3. Kliknij dwa razy **`INSTALUJ.bat`**.
 
 Gotowe. Claudify uruchomi się sam, a skrót znajdziesz na pulpicie.
@@ -24,15 +24,15 @@ Gotowe. Claudify uruchomi się sam, a skrót znajdziesz na pulpicie.
 
 ## Co dostajesz
 
-<img src="img/motywy.jpg" alt="5 żywych motywów" width="100%">
+<img src="pliki/img/motywy.jpg" alt="5 żywych motywów" width="100%">
 
 | Motyw Zachód | Zmiana motywu jednym kliknięciem |
 |:---:|:---:|
-| <img src="img/zachod.jpg" alt="Motyw Zachód"> | <img src="img/panel.jpg" alt="Ustawienia"> |
+| <img src="pliki/img/zachod.jpg" alt="Motyw Zachód"> | <img src="pliki/img/panel.jpg" alt="Ustawienia"> |
 | **Wizualizator: Okrąg** | **Wizualizator: Galaktyka** |
-| <img src="img/okrag.jpg" alt="Okrąg"> | <img src="img/galaktyka.jpg" alt="Galaktyka"> |
+| <img src="pliki/img/okrag.jpg" alt="Okrąg"> | <img src="pliki/img/galaktyka.jpg" alt="Galaktyka"> |
 
-<img src="img/tekst.jpg" alt="Tekst piosenki" width="100%">
+<img src="pliki/img/tekst.jpg" alt="Tekst piosenki" width="100%">
 
 - 🎨 5 motywów z ruchomym tłem
 - 🎧 wizualizator: Okrąg, Galaktyka, Cząsteczki, Matrix
@@ -53,4 +53,4 @@ Kliknij dwa razy **`ODINSTALUJ.bat`** (z tego samego folderu). Wraca zwykły Spo
 - Uruchamiaj Spotify skrótem **Claudify**.
 - To nieoficjalny projekt, niezwiązany ze Spotify. Modowanie jest niezgodne z regulaminem Spotify, używasz na własną odpowiedzialność.
 
-Wszystkie szczegóły: **[DOKUMENTACJA.md](DOKUMENTACJA.md)**
+Wszystkie szczegóły: **[Dokumentacja](pliki/DOKUMENTACJA.md)**
