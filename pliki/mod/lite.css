@@ -1,4 +1,5 @@
-/* Tryb Lekki: bez rozmyc, cieni, animacji i ruchomych teł w Spotify. Wizualizator i panel moda bez zmian. */
+/* Tryb Lekki: bez rozmyc, cieni, animacji i ruchomych teł w Spotify. Panel moda bez zmian, wizualizator tylko bez rozmyc. */
+#sm-viz, #sm-viz *, #sm-overlay, #sm-overlay * { backdrop-filter: none !important; }
 *:not(#sm-viz, #sm-viz *, #sm-overlay, #sm-overlay *),
 *:not(#sm-viz, #sm-viz *, #sm-overlay, #sm-overlay *)::before,
 *:not(#sm-viz, #sm-viz *, #sm-overlay, #sm-overlay *)::after {

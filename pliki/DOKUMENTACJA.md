@@ -86,6 +86,7 @@ Tło jest rysowane na żywo za interfejsem, a panele Spotify są przezroczyste.
 
 ### Animacje
 
+- **Aktualizacje:** co godzinę mod sprawdza najnowsze wydanie na GitHubie; „Zaktualizuj” pobiera je, instaluje i uruchamia apkę ponownie. Przed wydaniem podnieś `VERSION` w `mod/update.js`.
 - **Zmiana strony:** strona gotowa od razu tylko wskakuje sprężyście; ładowanie w stylu ekranu startowego pojawia się dopiero, gdy wczytywanie trwa dłużej niż 0,25 s.
 - **Zmiana utworu:** stara okładka i tytuł odlatują, nowe wskakują, a od okładki rozchodzi się światło.
 - **Dodanie do polubionych lub playlisty:** pierścień, kropki i serce lub fajka, w miejsce zielonej animacji Spotify.

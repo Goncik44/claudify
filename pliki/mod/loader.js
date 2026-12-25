@@ -59,6 +59,8 @@
     await load('/mod/playbar.js'); // dolny pasek
     await load('/mod/anim.js'); // animacje
     await load('/mod/settings.js'); // rejestr funkcji musi istniec zanim ruszą pluginy
+    load('/mod/update.js'); // powiadomienie o nowej wersji
+    load('/mod/tray.js'); // okladka dla panelu przy zegarze
     if (m.plugins.length) startPlayerSearch(); // bez pluginow nie ma po co co 500 ms przeszukiwac drzewa Reacta
     m.plugins.forEach((p) => load(`/mod/plugins/${p}`));
   });

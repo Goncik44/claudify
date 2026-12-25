@@ -147,7 +147,7 @@
     pending = null;
     p.watch.disconnect(); p.timers.forEach(clearTimeout); clearTimeout(p.orphan); clearTimeout(p.opening); p.out.cancel();
     if (!animate) { p.loader.remove(); return; }
-    if (!shown) { p.loader.remove(); return reveal(0.55); } // strona gotowa szybko: sama animacja wejscia
+    if (!shown) { p.loader.remove(); return reveal(1); } // strona gotowa szybko: sama animacja wejscia
     p.loader.classList.add('go');
     setTimeout(() => p.loader.remove(), 780);
     reveal();
@@ -155,17 +155,17 @@
   const reveal = (from = 0) => {
     revealedAt = performance.now();
     const view = document.getElementById('main-view'), page = current();
-    play(view, [{ opacity: from }, { opacity: 1 }], 200, 0, 'ease-out');
+    play(view, [{ opacity: from }, { opacity: 1 }], 90, 0, 'ease-out');
     if (!page) return;
     const each = (selector, max, frames, duration, delay, step, easing) =>
-      [...page.querySelectorAll(selector)].slice(0, max).forEach((el, i) => play(el, frames, duration, delay + i * step, easing));
-    const up = (y, s = 1) => [{ opacity: 0, translate: `0 ${y}px`, scale: s }, { opacity: 1, translate: '0 0', scale: 1 }];
-    const pop = (s, y = 0) => [{ opacity: 0, scale: s, translate: `0 ${y}px` }, { opacity: 1, scale: 1, translate: '0 0' }];
-    play(headerImage(page), pop(0.55, 30), 860, 0, BOUNCE);
-    play(page.querySelector('[data-testid=entityTitle], h1'), up(42, 0.92), 800, 50);
+      [...page.querySelectorAll(selector)].slice(0, max).forEach((el, i) => play(el, frames, duration * 0.36, delay * 0.15 + i * step * 0.15, easing));
+    const up = (y, s = 1) => [{ opacity: 0.4, translate: `0 ${y}px`, scale: s }, { opacity: 1, translate: '0 0', scale: 1 }];
+    const pop = (s, y = 0) => [{ opacity: 0.4, scale: s, translate: `0 ${y}px` }, { opacity: 1, scale: 1, translate: '0 0' }];
+    play(headerImage(page), pop(0.8, 16), 320, 0, BOUNCE);
+    play(page.querySelector('[data-testid=entityTitle], h1'), up(18, 0.96), 280);
     each('[data-testid=action-bar-row] button', 8, pop(0.1), 820, 140, 60, BOUNCE);
     each('[class*=chip__inner]', 22, pop(0.4), 700, 160, 24, BOUNCE); // bez przesuniecia: pasek chipow nie pomysli, ze sie przewinal
-    each('h2', 6, [{ opacity: 0, translate: '-34px 0' }, { opacity: 1, translate: '0 0' }], 760, 70, 90);
+    each('h2', 6, [{ opacity: 0.4, translate: '-34px 0' }, { opacity: 1, translate: '0 0' }], 760, 70, 90);
     each('[data-testid=tracklist-row]', 16, up(52, 0.94), 820, 170, 36);
     each('.CcRlyOo0u4fhd31I7iZq', 8, pop(0.92, 30), 820, 30, 42, SOFT); // szerokie kafelki: male odbicie, zeby nie nachodzily
     each('[data-encore-id=card]', 26, pop(0.76, 44), 880, 90, 34, BOUNCE);
@@ -198,10 +198,10 @@
     settle(false);
     const view = document.getElementById('main-view');
     if (!view || off() || document.hidden) return false;
-    // od razu lekkie przygaszenie, po 250 ms stara strona gasnie pod slupkami
+    // strona zostaje nietknieta; gasnie po 250 ms, dopiero razem ze slupkami
     const out = view.animate([
-      { opacity: 1, transform: 'scale(1)' }, { opacity: 0.55, transform: 'scale(1)', offset: 0.3 },
-      { opacity: 0.55, transform: 'scale(1)', offset: 0.625 }, { opacity: 0, transform: 'scale(.95)' },
+      { opacity: 1, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1)', offset: 0.625 },
+      { opacity: 0, transform: 'scale(.95)' },
     ], { duration: 400, easing: 'linear', fill: 'forwards' });
     const p = (pending = { before, out, timers: [], loader: loading(), at: performance.now() });
     let soft = false;
@@ -271,7 +271,7 @@
     if (img.tagName !== 'IMG' || seen.has(img.src) || !img.closest('#main-view, #Desktop_LeftSidebar_Id')) return;
     if (seen.size > 3000) seen.clear();
     seen.add(img.src);
-    if (!pending && !scroller && performance.now() - revealedAt > 1200) play(img, [{ opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1 }], 720);
+    if (!pending && !scroller && performance.now() - revealedAt > 1200) play(img, [{ opacity: 0.5, scale: 0.92 }, { opacity: 1, scale: 1 }], 220);
   };
   document.addEventListener('load', loaded, true);
 

@@ -29,7 +29,7 @@ $spa = $orig
 
 New-Item -ItemType Directory $out | Out-Null
 # .NET ZipFile odrzuca wpisy tego archiwum, bsdtar nie; cmd bo PS 5.1 traktuje ostrzezenie tar na stderr jako blad
-cmd /c "tar -xf `"$spa`" -C `"$out`" 2>nul"
+cmd /c "%SystemRoot%\System32\tar.exe -xf `"$spa`" -C `"$out`" 2>nul"   # tar Windows: inny (np. z Gita) nie czyta ZIP
 if (-not (Test-Path "$out\index.html")) { throw 'Rozpakowanie xpui.spa nie powiodlo sie' }
 
 # kopiuj mod + pluginy, wygeneruj manifest (loader nie umie listowac katalogow)

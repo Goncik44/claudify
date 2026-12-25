@@ -455,7 +455,8 @@ Mod.playerReady.then((p) => {
 
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
-    const interval = 1000 / cfg.fps;
+    const lite = window.Mod?.cfg?.lite; // tryb Lekki: 30 klatek i mniejsze plotno
+    const interval = 1000 / (lite ? Math.min(cfg.fps, 30) : cfg.fps);
     if (now - last < interval - 0.5) return;
     last = now - ((now - last) % interval);
     const dt = Math.min(0.1, (now - prev) / 1000);
@@ -481,7 +482,7 @@ Mod.playerReady.then((p) => {
     paint();
     const colors = shades, accent = `rgb(${colors[0].join(',')})`;
 
-    const dpr = devicePixelRatio, w = canvas.clientWidth, h = canvas.clientHeight;
+    const dpr = lite ? Math.min(devicePixelRatio, 1) * 0.75 : devicePixelRatio, w = canvas.clientWidth, h = canvas.clientHeight;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = w * dpr; canvas.height = h * dpr; }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.imageSmoothingQuality = 'high'; // domyslna 'low' postrzepia pomniejszana okladke

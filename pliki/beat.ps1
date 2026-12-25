@@ -5,7 +5,7 @@ param([switch]$Spotify)   # -Spotify: najpierw uruchom Spotify (tak robi skrot n
 $ErrorActionPreference = 'Stop'
 # --enable-smooth-scrolling: przewijanie kolkiem plynie zamiast skakac po 100 px
 if ($Spotify) { Start-Process "$env:APPDATA\Spotify\Spotify.exe" -ArgumentList '--enable-smooth-scrolling' }
-Add-Type -TypeDefinition @'
+Add-Type -ReferencedAssemblies System, System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -236,10 +236,49 @@ public static class Beat {
         if (!clients[i].DataAvailable) continue;
         byte[] b = new byte[256];
         int got = clients[i].Read(b, 0, b.Length);
+        if (got > 6 && (b[0] & 0x0F) == 1) { string msg = Text(b, got); if (msg.StartsWith("update")) Update(msg.Substring(6)); else if (msg.StartsWith("cover:")) Cover(msg.Substring(6)); }
         if (got > 0 && (b[0] & 0x0F) != 8) continue;
       } catch (Exception) { }
       clients[i].Close(); clients.RemoveAt(i);
     }
+  }
+
+  // krotka wiadomosc tekstowa od moda (ramki z przegladarki sa zamaskowane)
+  static string Text(byte[] frame, int got) {
+    int len = frame[1] & 0x7F;
+    if (len > got - 6) return "";
+    byte[] body = new byte[len];
+    for (int i = 0; i < len; i++) body[i] = (byte)(frame[6 + i] ^ frame[2 + i % 4]);
+    return Encoding.ASCII.GetString(body);
+  }
+  // "Zaktualizuj" w aplikacji: osobny proces, bo instalacja zamyka tego pomocnika. Adres paczki jest
+  // wpisany w update.ps1, mod nie moze go podac.
+  public static string Updater;
+  static int updating;
+  static void Update(string arg) {
+    int volume; if (!int.TryParse(arg, out volume) || volume < 0 || volume > 100) volume = -1;
+    if (Updater == null || Environment.TickCount - updating < 60000) return;
+    updating = Environment.TickCount;
+    ProcessStartInfo run = new ProcessStartInfo(Environment.SystemDirectory + "\\conhost.exe",
+      "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"" + Updater + "\" -Volume " + volume);
+    run.UseShellExecute = false; run.CreateNoWindow = true;
+    Process.Start(run);
+  }
+
+  static string coverUrl;
+  static WebClient Jpeg() { WebClient web = new WebClient(); web.Headers["Accept"] = "image/jpeg"; return web; }
+  public static void Cover(string url) {
+    const string host = "https://i.scdn.co/image/"; // tylko obrazki Spotify
+    if (url == coverUrl || !url.StartsWith(host) || !System.Text.RegularExpressions.Regex.IsMatch(url.Substring(host.Length), "^[0-9a-f]+$")) return;
+    coverUrl = url;
+    ThreadPool.QueueUserWorkItem(delegate {
+      try {
+        ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
+        using (WebClient web = Jpeg())
+        using (System.IO.MemoryStream data = new System.IO.MemoryStream(web.DownloadData(url)))
+        using (System.Drawing.Image image = System.Drawing.Image.FromStream(data)) TrayCard.Art = new System.Drawing.Bitmap(image);
+      } catch (Exception) { coverUrl = null; }
+    });
   }
 
   static void Send(string text) {
@@ -322,8 +361,147 @@ public static class Beat {
     } finally { client.Stop(); Marshal.FreeCoTaskMem(fmtPtr); }
   }
 }
-// Ikona Claudify zamiast zielonej: na pasku zadan (okno) i przy zegarze. Plikow Spotify nie ruszamy
+// Ikona Claudify zamiast zielonej: na pasku zadan (okno) i przy zegarze (ikone Spotify chowamy, dajemy wlasna). Plikow Spotify nie ruszamy
 // (maja podpis), wiec podmieniamy ikony dzialajacego programu i powtarzamy, gdyby Spotify je przywrocil.
+// panel przy zegarze: mini odtwarzacz rysowany w calosci samemu (tytul bierze z nazwy okna Spotify)
+class TrayCard : System.Windows.Forms.Control {
+  readonly float k; readonly System.Drawing.Image logo;
+  int hot = -1; string title = "", artist = ""; bool playing;
+  public static volatile System.Drawing.Bitmap Art;
+  public TrayCard(float scale, string ico) {
+    k = scale; DoubleBuffered = true;
+    Size = new System.Drawing.Size(S(276), S(228)); Margin = System.Windows.Forms.Padding.Empty;
+    logo = Picture(ico);
+  }
+  static System.Drawing.Image Picture(string ico) {
+    byte[] data = System.IO.File.ReadAllBytes(ico);
+    int best = -1, size = 0;
+    for (int i = 0; i < BitConverter.ToUInt16(data, 4); i++) {
+      int entry = 6 + i * 16, offset = BitConverter.ToInt32(data, entry + 12), width = data[entry] == 0 ? 256 : data[entry];
+      if (data[offset] == 0x89 && width > size) { best = entry; size = width; }
+    }
+    if (best < 0) using (System.Drawing.Icon small = new System.Drawing.Icon(ico, 48, 48)) return small.ToBitmap();
+    return System.Drawing.Image.FromStream(new System.IO.MemoryStream(data, BitConverter.ToInt32(data, best + 12), BitConverter.ToInt32(data, best + 8)));
+  }
+  int S(float v) { return (int)Math.Round(v * k); }
+  static System.Drawing.Color C(int rgb) { return System.Drawing.Color.FromArgb(255, System.Drawing.Color.FromArgb(rgb)); }
+  public void Now(string window) { // "Wykonawca - Utwor" gdy gra, "Spotify ..." na pauzie
+    playing = !string.IsNullOrEmpty(window) && !window.StartsWith("Spotify");
+    if (playing) { int cut = window.IndexOf(" - "); artist = cut > 0 ? window.Substring(0, cut) : ""; title = cut > 0 ? window.Substring(cut + 3) : window; }
+    else if (title == "") { title = "Claudify"; artist = "Nic teraz nie gra"; }
+    Invalidate();
+  }
+  // 0 poprzedni, 1 odtworz/pauza, 2 nastepny, 3 otworz, 4 zamknij
+  System.Drawing.Rectangle Area(int i) {
+    if (i == 0) return new System.Drawing.Rectangle(S(58), S(84), S(40), S(40));
+    if (i == 1) return new System.Drawing.Rectangle(S(112), S(78), S(52), S(52));
+    if (i == 2) return new System.Drawing.Rectangle(S(178), S(84), S(40), S(40));
+    return new System.Drawing.Rectangle(S(8), S(i == 3 ? 149 : 187), S(260), S(34));
+  }
+  internal static System.Drawing.Drawing2D.GraphicsPath Round(System.Drawing.Rectangle r, int d) {
+    System.Drawing.Drawing2D.GraphicsPath p = new System.Drawing.Drawing2D.GraphicsPath();
+    p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+    p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90); p.CloseFigure();
+    return p;
+  }
+  void Write(System.Drawing.Graphics g, string text, string face, float pt, int color, System.Drawing.RectangleF box, bool center) {
+    System.Windows.Forms.TextFormatFlags flags = System.Windows.Forms.TextFormatFlags.SingleLine | System.Windows.Forms.TextFormatFlags.NoPrefix |
+      System.Windows.Forms.TextFormatFlags.VerticalCenter | System.Windows.Forms.TextFormatFlags.EndEllipsis | System.Windows.Forms.TextFormatFlags.NoPadding |
+      (center ? System.Windows.Forms.TextFormatFlags.HorizontalCenter : System.Windows.Forms.TextFormatFlags.Left);
+    using (System.Drawing.Font f = new System.Drawing.Font(face, pt))
+      System.Windows.Forms.TextRenderer.DrawText(g, text, f, System.Drawing.Rectangle.Round(box), C(color), flags);
+  }
+  protected override void OnPaint(System.Windows.Forms.PaintEventArgs e) {
+    System.Drawing.Graphics g = e.Graphics;
+    g.Clear(C(0x131d39)); // tlo przed wygladzaniem: inaczej na krawedziach przebija jasne tlo kontrolki
+    g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+    using (System.Drawing.Drawing2D.LinearGradientBrush back = new System.Drawing.Drawing2D.LinearGradientBrush(ClientRectangle, C(0x1a2850), C(0x090d1a), 70f)) g.FillRectangle(back, ClientRectangle);
+    System.Drawing.Rectangle frame = new System.Drawing.Rectangle(S(16), S(14), S(48), S(48));
+    using (System.Drawing.Bitmap small = new System.Drawing.Bitmap(Art ?? (System.Drawing.Image)logo, frame.Size))
+    using (System.Drawing.TextureBrush art = new System.Drawing.TextureBrush(small, System.Drawing.Drawing2D.WrapMode.Clamp))
+    using (System.Drawing.Drawing2D.GraphicsPath path = Round(frame, S(14))) { art.TranslateTransform(frame.X, frame.Y); g.FillPath(art, path); }
+    Write(g, title, "Segoe UI Variable Display Semib", 11.5f, 0xf2f5ff, new System.Drawing.RectangleF(S(76), S(17), S(184), S(23)), false);
+    Write(g, artist, "Segoe UI Variable Text", 9f, 0x93a2c8, new System.Drawing.RectangleF(S(76), S(39), S(184), S(20)), false);
+    string[] glyph = { "\uE892", playing ? "\uE769" : "\uE768", "\uE893" };
+    for (int i = 0; i < 3; i++) {
+      System.Drawing.Rectangle r = Area(i);
+      if (i == 1) {
+        using (System.Drawing.Drawing2D.LinearGradientBrush fill = new System.Drawing.Drawing2D.LinearGradientBrush(r, C(hot == 1 ? 0x9cc0ff : 0x7fa8ff), C(hot == 1 ? 0x5a7cf5 : 0x3f5fe0), 60f)) g.FillEllipse(fill, r);
+      } else if (hot == i) {
+        using (System.Drawing.SolidBrush fill = new System.Drawing.SolidBrush(C(0x2b3c6e))) g.FillEllipse(fill, r);
+      }
+      Write(g, glyph[i], "Segoe MDL2 Assets", i == 1 ? 14f : 11f, 0xffffff, new System.Drawing.RectangleF(r.X, r.Y + S(1), r.Width, r.Height), true);
+    }
+    using (System.Drawing.Pen line = new System.Drawing.Pen(C(0x26345c))) g.DrawLine(line, S(18), S(141), S(258), S(141));
+    string[] icons = { "\uE8A7", "\uE7E8" }, names = { "Otw\u00F3rz Claudify", "Zamknij" };
+    for (int i = 0; i < 2; i++) {
+      System.Drawing.Rectangle r = Area(3 + i);
+      if (hot == 3 + i)
+        using (System.Drawing.Drawing2D.GraphicsPath p = Round(r, S(16)))
+        using (System.Drawing.SolidBrush fill = new System.Drawing.SolidBrush(C(i == 1 ? 0x4a2036 : 0x25355f))) g.FillPath(fill, p);
+      int color = i == 1 && hot == 4 ? 0xff9bb0 : 0xdbe3fa;
+      Write(g, icons[i], "Segoe MDL2 Assets", 10f, color, new System.Drawing.RectangleF(r.X + S(8), r.Y + S(1), S(28), r.Height), true);
+      Write(g, names[i], "Segoe UI Variable Text", 10f, color, new System.Drawing.RectangleF(r.X + S(42), r.Y, r.Width - S(50), r.Height), false);
+    }
+  }
+  int Hit(System.Drawing.Point p) { for (int i = 0; i < 5; i++) if (Area(i).Contains(p)) return i; return -1; }
+  public void Point(int i) { if (i == hot) return; hot = i; Cursor = i < 0 ? System.Windows.Forms.Cursors.Default : System.Windows.Forms.Cursors.Hand; Invalidate(); }
+  protected override void OnMouseMove(System.Windows.Forms.MouseEventArgs e) { Point(Hit(e.Location)); }
+  protected override void OnMouseLeave(EventArgs e) { Point(-1); }
+  protected override void OnMouseUp(System.Windows.Forms.MouseEventArgs e) {
+    int i = Hit(e.Location);
+    if (i == 0) Brand.Media(12); else if (i == 2) Brand.Media(11);
+    else if (i == 1) { Brand.Media(14); playing = !playing; Invalidate(); }
+    else if (i == 3 || i == 4) { FindForm().Hide(); if (i == 3) Brand.Open(); else Brand.Quit(); }
+  }
+}
+class TrayWindow : System.Windows.Forms.Form {
+  [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int value, int size);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  public readonly TrayCard Card;
+  readonly System.Windows.Forms.Timer refresh = new System.Windows.Forms.Timer();
+  readonly Func<string> song;
+  public TrayWindow(string ico, Func<string> now) {
+    song = now;
+    float scale; using (System.Drawing.Graphics g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
+    AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
+    FormBorderStyle = System.Windows.Forms.FormBorderStyle.None; ShowInTaskbar = false; TopMost = true;
+    StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+    Card = new TrayCard(scale, ico); ClientSize = Card.Size; Controls.Add(Card);
+    refresh.Interval = 75; refresh.Tick += delegate { Watch(); };
+  }
+  protected override System.Windows.Forms.CreateParams CreateParams {
+    get { System.Windows.Forms.CreateParams p = base.CreateParams; p.ExStyle |= 0x80; return p; } // bez wpisu w Alt+Tab
+  }
+  protected override void OnHandleCreated(EventArgs e) {
+    base.OnHandleCreated(e);
+    int round = 2, none = -2; // zaokraglone rogi bez systemowej obwodki (Windows 11)
+    DwmSetWindowAttribute(Handle, 33, ref round, 4); DwmSetWindowAttribute(Handle, 34, ref none, 4);
+  }
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+  bool entered; int outside, ticks;
+  // znika po kliknieciu obok, po zjechaniu kursorem z okna, a nietkniete po 6 s
+  void Watch() {
+    if (++ticks % 4 == 0) Card.Now(song());
+    bool over = Bounds.Contains(System.Windows.Forms.Cursor.Position);
+    if (over) { entered = true; outside = 0; return; }
+    outside++;
+    bool click = ((GetAsyncKeyState(1) | GetAsyncKeyState(2)) & 0x8000) != 0;
+    if (click || (entered && outside >= 5) || outside >= 80) Shut();
+  }
+  void Shut() { refresh.Stop(); Hide(); }
+  public void Popup() {
+    entered = false; outside = 0; ticks = 0;
+    System.Drawing.Point mouse = System.Windows.Forms.Cursor.Position;
+    System.Drawing.Rectangle area = System.Windows.Forms.Screen.FromPoint(mouse).WorkingArea;
+    Location = new System.Drawing.Point(Math.Max(area.Left + 8, Math.Min(mouse.X - Width / 2, area.Right - Width - 8)), area.Bottom - Height - 8);
+    Card.Point(-1); Card.Now(song()); refresh.Start();
+    Show(); SetForegroundWindow(Handle); Activate();
+  }
+  protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Shut(); }
+}
 public static class Brand {
   [StructLayout(LayoutKind.Sequential)] struct Key { public Guid Format; public int Id; }
   [StructLayout(LayoutKind.Sequential)] struct Value { public short Type; public short A, B, C; public IntPtr Text; public IntPtr More; }
@@ -374,8 +552,46 @@ public static class Brand {
   [DllImport("user32.dll")] static extern IntPtr SendMessageTimeoutW(IntPtr h, int msg, IntPtr w, IntPtr l, int flags, int ms, out IntPtr res);
   [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
 
+  // Spotify wstawia swoja ikone przy kazdym najechaniu, wiec podmiana migala: chowamy ja na stale
+  // (stanu "ukryta" Spotify nie zmienia) i pokazujemy wlasna z prostym menu.
+  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, int msg, IntPtr w, IntPtr l);
+  static volatile bool gone; // ikona Spotify schowana
+
+  static Process Window() {
+    foreach (Process p in Process.GetProcessesByName("Spotify")) if (p.MainWindowHandle != IntPtr.Zero) return p;
+    return null;
+  }
+  internal static void Open() { Process.Start(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + "\\Spotify\\Spotify.exe"); }
+  internal static void Media(int cmd) { // WM_APPCOMMAND tylko do Spotify, nie do innych odtwarzaczy
+    Process p = Window();
+    if (p != null) PostMessageW(p.MainWindowHandle, 0x319, p.MainWindowHandle, new IntPtr(cmd << 16));
+  }
+  internal static void Quit() { foreach (Process p in Process.GetProcessesByName("Spotify")) { try { p.Kill(); } catch (Exception) { } } }
+
+  static void OwnIcon(string ico) {
+    System.Windows.Forms.NotifyIcon own = new System.Windows.Forms.NotifyIcon();
+    own.Icon = new System.Drawing.Icon(ico, System.Windows.Forms.SystemInformation.SmallIconSize);
+    own.Text = "Claudify";
+    TrayWindow window = new TrayWindow(ico, delegate { Process p = Window(); return p == null ? "" : p.MainWindowTitle; });
+    own.MouseUp += delegate(object o, System.Windows.Forms.MouseEventArgs e) { if (e.Button == System.Windows.Forms.MouseButtons.Right) window.Popup(); };
+    own.MouseClick += delegate(object o, System.Windows.Forms.MouseEventArgs e) { if (e.Button == System.Windows.Forms.MouseButtons.Left) Open(); };
+    System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+    timer.Interval = 500;
+    timer.Tick += delegate {
+      bool alive = Process.GetProcessesByName("Spotify").Length > 0;
+      if (!alive) gone = false;
+      own.Visible = alive && gone;
+    };
+    timer.Start();
+    System.Windows.Forms.Application.Run();
+  }
+
   public static void Start(string ico, string launch) {
     icon = ico; command = launch;
+    SetProcessDPIAware();
+    Thread menuThread = new Thread(delegate() { OwnIcon(ico); });
+    menuThread.SetApartmentState(ApartmentState.STA); menuThread.IsBackground = true; menuThread.Start();
     Thread t = new Thread(delegate() {
       IntPtr big = LoadImageW(IntPtr.Zero, ico, 1, 48, 48, 0x10);
       IntPtr small = LoadImageW(IntPtr.Zero, ico, 1, GetSystemMetrics(49), GetSystemMetrics(50), 0x10);
@@ -405,11 +621,12 @@ public static class Brand {
         SendMessageTimeoutW(h, 0x80, IntPtr.Zero, small, 2, 200, out res);
       }
       NotifyData d = new NotifyData();
-      d.Size = Marshal.SizeOf(typeof(NotifyData)); d.Wnd = h; d.Id = 0; d.Flags = 2; d.Icon = small; // NIF_ICON
-      Shell_NotifyIconW(1, ref d); // NIM_MODIFY: udaje sie tylko dla okna, ktore ma ikone
+      d.Size = Marshal.SizeOf(typeof(NotifyData)); d.Wnd = h; d.Id = 0; d.Flags = 8; d.State = 1; d.StateMask = 1; // NIF_STATE: NIS_HIDDEN
+      if (Shell_NotifyIconW(1, ref d)) gone = true; // NIM_MODIFY: udaje sie tylko dla okna, ktore ma ikone
     }
   }
 }
 '@
 [Brand]::Start("$PSScriptRoot\claudify.ico", "`"$env:SystemRoot\System32\conhost.exe`" --headless `"$PSHOME\powershell.exe`" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Spotify")
+[Beat]::Updater = "$PSScriptRoot\update.ps1"
 [Beat]::Run(47800)

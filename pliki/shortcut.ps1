@@ -26,6 +26,7 @@ if ($Cmd -eq 'restore') {
 New-Item -ItemType Directory $helper -Force | Out-Null
 Copy-Item "$PSScriptRoot\beat.ps1" "$helper\beat.ps1" -Force
 Copy-Item "$PSScriptRoot\claudify.ico" "$helper\claudify.ico" -Force
+Copy-Item "$PSScriptRoot\update.ps1" "$helper\update.ps1" -Force
 $shell = New-Object -ComObject WScript.Shell
 foreach ($p in $places) {
   $link = Join-Path $p.dir 'Spotify.lnk'

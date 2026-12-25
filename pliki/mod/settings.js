@@ -63,6 +63,15 @@
     Mod.save();
     Mod.scene?.refresh(); // w trybie Lekkim tlo stoi
   };
+  // slaby sprzet: tryb Lekki wlacza sie sam (sprawdzane raz, potem decyduje przelacznik)
+  const weak = () => {
+    if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) return true;
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return true;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    return /SwiftShader|Basic Render|Intel.*\b(HD|UHD) Graphics/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
+  };
+  if (!cfg.liteChecked) { cfg.liteChecked = true; if (weak()) cfg.lite = true; }
   setLite(!!cfg.lite);
 
   const render = () => {
@@ -81,7 +90,7 @@
       h('h3', { textContent: 'Wydajność' }),
       h('div', { className: 'sm-feat' },
         h('button', { className: 'sm-sw' + (cfg.lite ? ' on' : ''), title: cfg.lite ? 'Wyłącz' : 'Włącz', onclick: () => { setLite(!cfg.lite); render(); } }),
-        h('div', { className: 't' }, h('div', { textContent: 'Tryb Lekki' }), h('div', { className: 'd', textContent: 'Bez animacji, rozmyć, cieni i filmików Canvas w Spotify' }))),
+        h('div', { className: 't' }, h('div', { textContent: 'Tryb Lekki' }), h('div', { className: 'd', textContent: 'Dla starszych komputerów: bez animacji, rozmyć i cieni, tło stoi, wizualizator 30 FPS' }))),
       ...(Mod.features.length ? [h('h3', { textContent: 'Funkcje' })] : []), // bez pluginow sekcja znika
       // pluginy laduja sie asynchronicznie, wiec kolejnosc rejestracji jest przypadkowa: sortuj po id
       ...[...Mod.features].sort((a, b) => a.id.localeCompare(b.id)).map((f) => {
