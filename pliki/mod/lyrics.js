@@ -95,8 +95,10 @@
     });
   };
 
+  let drawn = 0;
   const frame = () => {
     raf = requestAnimationFrame(frame);
+    if (window.Mod?.cfg?.lite) { const now = performance.now(); if (now - drawn < 1000 / 90 - 0.5) return; drawn = now; } // tryb Lekki: 90 klatek
     // tlo motywu: kopia tego samego plotna, ktore lezy za Spotify (paski na gorze i dole zostaja bez zmian)
     const scene = document.getElementById('sm-scene');
     if (bg.width !== root.clientWidth || bg.height !== root.clientHeight) { bg.width = root.clientWidth; bg.height = root.clientHeight; }

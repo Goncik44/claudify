@@ -23,7 +23,7 @@
     ${VOL} ${fill}{transition:transform .12s linear}
     /* postep prowadzi mod (co klatke) */
     ${PB} [data-testid=progress-bar].sm-live ${fill}{transform:translateX(calc(-100% + var(--sm-p) * 1%))!important;transition:none!important}
-    ${PB} [data-testid=progress-bar].sm-live [data-testid=progress-bar-handle]{left:calc(var(--sm-p) * 1%)!important;transition:none!important}
+    ${PB} [data-testid=progress-bar].sm-live [data-testid=progress-bar-handle]{left:0!important;translate:var(--sm-px) 0;will-change:translate;transition:none!important}
     ${BAR} [data-testid=playback-position],${BAR} [data-testid=playback-duration]{font-variant-numeric:tabular-nums;font-weight:600;color:#fff!important;opacity:.8}
 
     /* przyciski i okladka */
@@ -40,18 +40,20 @@
 
   window.__smPlaybar?.stop();
   // drag = procent pod myszka; hold = miejsce puszczenia, trzymane az Spotify zglosi nowa pozycje
-  let raf, timer, shown = null, written = null, node = null, last = performance.now(), drag = null, hold = null;
+  let raf, timer, shown = null, written = null, node = null, drag = null, hold = null;
+  let glide = null, lost = 0; // glide = plynny przejazd po zmianie utworu; lost = od kiedy brak danych
   // nastepna klatka od razu tylko gdy cos sie naprawde rusza; zwykle granie: 10 razy na sekunde (i tak to pol piksela)
   const next = (fast) => {
     clearTimeout(timer); cancelAnimationFrame(raf);
-    if (fast) raf = requestAnimationFrame(loop);
-    else timer = setTimeout(() => { raf = requestAnimationFrame(loop); }, 100);
+    const lite = window.Mod?.cfg?.lite; // tryb Lekki: co klatke tylko przy przeciaganiu
+    if (fast && !(lite && drag === null)) raf = requestAnimationFrame(loop);
+    else timer = lite ? setTimeout(() => loop(performance.now()), window.Mod?.player?.getState()?.isPaused ? 1000 : 250) : setTimeout(() => { raf = requestAnimationFrame(loop); }, 100);
   };
   const percentAt = (e) => {
     const r = document.querySelector(`${PB} [data-testid=progress-bar-background]`)?.getBoundingClientRect();
     return r?.width ? Math.max(0, Math.min(100, ((e.clientX - r.x) / r.width) * 100)) : null;
   };
-  const down = (e) => { if (e.button === 0 && e.target.closest?.('[data-testid=playback-progressbar]')) { drag = percentAt(e); hold = null; next(true); } };
+  const down = (e) => { if (e.button === 0 && e.target.closest?.('[data-testid=playback-progressbar]')) { drag = percentAt(e); hold = null; glide = shown === null ? null : { from: shown, at: performance.now() }; next(true); } };
   const move = (e) => { if (drag !== null) drag = percentAt(e) ?? drag; };
   const up = () => { if (drag !== null) hold = { to: drag, at: Date.now() }; drag = null; };
   addEventListener('pointerdown', down, true);
@@ -59,13 +61,13 @@
   addEventListener('pointerup', up, true);
   addEventListener('pointercancel', up, true);
   const loop = (now) => {
-    const dt = Math.min(0.1, (now - last) / 1000);
-    last = now;
     const bar = document.querySelector(`${PB} [data-testid=progress-bar]`);
     if (!bar) return next(false);
     const s = window.Mod?.player?.getState();
     const max = Number(document.querySelector(`${PB} input[type=range]`)?.max);
-    if (!s?.item || !max) { bar.classList.remove('sm-live'); return next(false); }
+    // przy zmianie utworu Spotify na chwile nie ma danych: trzymamy pasek, zeby nie mignal na zero
+    if (!s?.item || !max) { lost ||= now; if (now - lost > 1500) { bar.classList.remove('sm-live'); shown = written = null; } else if (shown !== null) { bar.style.setProperty('--sm-p', shown.toFixed(3)); bar.classList.add('sm-live'); } return next(false); }
+    lost = 0;
     const pos = s.positionAsOfTimestamp + (s.isPaused ? 0 : (Date.now() - s.timestamp) * (s.speed || 1));
     let target = Math.max(0, Math.min(100, (pos / max) * 100));
     if (hold) {
@@ -75,15 +77,23 @@
       else target = expected;
     }
     if (drag !== null) target = drag;
-    // skok (klik, nastepny utwor) dojezdza plynnie, zwykle odtwarzanie idzie 1:1
-    shown = shown === null || Math.abs(target - shown) < 0.6 ? target : shown + (target - shown) * Math.min(1, dt * (drag !== null ? 25 : 12));
+    // skok (klik, nastepny utwor) jedzie rownym tempem i tylko na samym koncu lekko hamuje; reszta idzie 1:1
+    if (drag === null && !glide && !hold && shown !== null && Math.abs(target - shown) > 1) glide = { from: shown, at: now };
+    if (glide) {
+      const k = Math.max(0, Math.min(1, (now - glide.at) / 600));
+      const e = k < 0.8 ? k / 0.9 : 1 - (1 - k) ** 2 / 0.36; // 80% czasu stala predkosc, potem hamowanie
+      shown = glide.from + (target - glide.from) * e;
+      if (k === 1) glide = null;
+    } else shown = target;
     // zapis (i przeliczenie ukladu) tylko gdy pasek przesunal sie o widoczny kawalek
-    if (bar !== node || written === null || Math.abs(shown - written) >= 0.04 || !bar.classList.contains('sm-live')) {
+    if (bar !== node || written === null || Math.abs(shown - written) >= 0.008 || !bar.classList.contains('sm-live')) {
       node = bar; written = shown;
+      const width = bar.querySelector('[data-testid=progress-bar-handle]')?.offsetParent?.clientWidth || bar.clientWidth;
       bar.style.setProperty('--sm-p', shown.toFixed(3));
+      bar.style.setProperty('--sm-px', `${((shown * width) / 100).toFixed(2)}px`);
       bar.classList.add('sm-live');
     }
-    next(drag !== null || shown !== target);
+    next(drag !== null || !!glide || !s.isPaused || shown !== target); // gra: co klatke
   };
   next(true);
   window.__smPlaybar = { stop: () => { clearTimeout(timer); cancelAnimationFrame(raf); removeEventListener('pointerdown', down, true); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); } };

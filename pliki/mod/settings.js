@@ -61,7 +61,6 @@
     if (on) document.head.append(h('link', { id: 'sm-lite', rel: 'stylesheet', href: '/mod/lite.css' }));
     cfg.lite = on;
     Mod.save();
-    Mod.scene?.refresh(); // w trybie Lekkim tlo stoi
   };
   // slaby sprzet: tryb Lekki wlacza sie sam (sprawdzane raz, potem decyduje przelacznik)
   const weak = () => {
@@ -87,10 +86,18 @@
           onclick: () => { Mod.setTheme(t.id); render(); },
         }, ...(live ? [art] : []), h('span', { textContent: t.name }));
       })),
+      h('h3', { textContent: 'Biblioteka' }),
+      h('div', { className: 'sm-feat' },
+        h('button', { className: 'sm-sw' + (cfg.pinLib ? ' on' : ''), title: cfg.pinLib ? 'Wyłącz' : 'Włącz', onclick: () => {
+          cfg.pinLib = !cfg.pinLib; Mod.save();
+          if (cfg.pinLib) window.__smSide?.pin(); else window.__smSide?.hide();
+          render();
+        } }),
+        h('div', { className: 't' }, h('div', { textContent: 'Zawsze widoczna' }), h('div', { className: 'd', textContent: 'Lewy pasek z playlistami nie chowa się po zjechaniu myszką' }))),
       h('h3', { textContent: 'Wydajność' }),
       h('div', { className: 'sm-feat' },
-        h('button', { className: 'sm-sw' + (cfg.lite ? ' on' : ''), title: cfg.lite ? 'Wyłącz' : 'Włącz', onclick: () => { setLite(!cfg.lite); render(); } }),
-        h('div', { className: 't' }, h('div', { textContent: 'Tryb Lekki' }), h('div', { className: 'd', textContent: 'Dla starszych komputerów: bez animacji, rozmyć i cieni, tło stoi, wizualizator 30 FPS' }))),
+        h('button', { className: 'sm-sw' + (cfg.lite ? ' on' : ''), title: cfg.lite ? 'Wyłącz' : 'Włącz', onclick: () => { setLite(!cfg.lite); location.reload(); } }),
+        h('div', { className: 't' }, h('div', { textContent: 'Tryb Lekki' }), h('div', { className: 'd', textContent: 'Dla słabszych komputerów: bez ekranu ładowania, żywego tła, animacji i filmików przy utworach, do 90 FPS. Po przełączeniu aplikacja się przeładuje' }))),
       ...(Mod.features.length ? [h('h3', { textContent: 'Funkcje' })] : []), // bez pluginow sekcja znika
       // pluginy laduja sie asynchronicznie, wiec kolejnosc rejestracji jest przypadkowa: sortuj po id
       ...[...Mod.features].sort((a, b) => a.id.localeCompare(b.id)).map((f) => {

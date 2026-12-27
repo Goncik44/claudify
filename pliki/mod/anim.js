@@ -29,7 +29,7 @@
 
   // ---------- style: dotyk, najechanie, swiatlo, wyskakujace okienka, ladowanie ----------
   const M = 'html.sm-motion';
-  const BTN = ':is(#global-nav-bar,#main-view,[data-testid=now-playing-bar],#context-menu,#sm-panel,#Desktop_LeftSidebar_Id) button:not([data-testid=entity-header] button,[data-testid=entityTitle] button,[role=columnheader] button,:has(h1))';
+  const BTN = ':is(#global-nav-bar,#main-view,[data-testid=now-playing-bar],#context-menu,#sm-panel,#Desktop_LeftSidebar_Id) button:not([data-testid=entity-header] button,[data-testid=entityTitle] button,[role=columnheader] button)';
   const TILE = '#main-view :is([data-encore-id=card],.CcRlyOo0u4fhd31I7iZq)';
   const ROW = '#main-view [data-testid=tracklist-row]';
   const LIB = '#Desktop_LeftSidebar_Id :is([role=row],[role=listitem])';
@@ -77,8 +77,6 @@
     .sm-load .glow{inset:-100px!important;background:radial-gradient(circle,color-mix(in srgb,var(--sm-accent,#1db954) 50%,transparent),transparent 64%);animation:sm-breathe .7s ease-in-out infinite alternate;will-change:transform,opacity}
     .sm-load .rip{border:3px solid var(--sm-accent,#1db954);opacity:0;animation:sm-rip 1.2s cubic-bezier(.16,1,.3,1) .1s infinite;will-change:transform,opacity}
     .sm-load .rip.two{animation-delay:.7s}
-    .sm-load .orbit{inset:-30px!important;animation:sm-spin 1.5s linear infinite;will-change:transform}
-    .sm-load .orbit::after{content:'';position:absolute;left:calc(50% - 6px);top:-6px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 16px 5px var(--sm-accent,#1db954)}
     .sm-load .tile{border-radius:38px!important;background:linear-gradient(150deg,color-mix(in srgb,var(--sm-accent,#1db954) 62%,var(--sm-bg,#121212)),color-mix(in srgb,var(--sm-accent,#1db954) 14%,var(--sm-bg,#121212)) 52%,var(--sm-bg,#121212));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.12),0 24px 60px rgba(0,0,0,.55)}
     .sm-load .ring{position:absolute;inset:20px;animation:sm-spin 1s cubic-bezier(.6,.2,.35,.85) infinite;will-change:transform}
     .sm-load .ring svg{display:block;width:100%;height:100%}
@@ -142,7 +140,7 @@
     if (!p) return;
     // slupki widac dopiero po 250 ms; jesli juz ruszyly, musza zdazyc sie zejsc, zanim zaczna odslaniac
     const age = performance.now() - p.at, shown = age >= 250;
-    const wait = animate && shown ? 570 - age : 0;
+    const wait = animate && shown ? 430 - age : 0;
     if (wait > 0) { clearTimeout(p.opening); p.opening = setTimeout(() => settle(true), Math.ceil(wait) + 1); return; }
     pending = null;
     p.watch.disconnect(); p.timers.forEach(clearTimeout); clearTimeout(p.orphan); clearTimeout(p.opening); p.out.cancel();
@@ -157,8 +155,12 @@
     const view = document.getElementById('main-view'), page = current();
     play(view, [{ opacity: from }, { opacity: 1 }], 90, 0, 'ease-out');
     if (!page) return;
+    // ruszaja sie tylko elementy widoczne na ekranie; najpierw wszystkie pomiary, potem animacje
+    const jobs = [];
+    const onScreen = (el) => { const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
     const each = (selector, max, frames, duration, delay, step, easing) =>
-      [...page.querySelectorAll(selector)].slice(0, max).forEach((el, i) => play(el, frames, duration * 0.36, delay * 0.15 + i * step * 0.15, easing));
+      [...page.querySelectorAll(selector)].slice(0, max * 2).filter(onScreen).slice(0, max)
+        .forEach((el, i) => jobs.push([el, frames, duration * 0.36, delay * 0.15 + i * step * 0.15, easing]));
     const up = (y, s = 1) => [{ opacity: 0.4, translate: `0 ${y}px`, scale: s }, { opacity: 1, translate: '0 0', scale: 1 }];
     const pop = (s, y = 0) => [{ opacity: 0.4, scale: s, translate: `0 ${y}px` }, { opacity: 1, scale: 1, translate: '0 0' }];
     play(headerImage(page), pop(0.8, 16), 320, 0, BOUNCE);
@@ -169,13 +171,14 @@
     each('[data-testid=tracklist-row]', 16, up(52, 0.94), 820, 170, 36);
     each('.CcRlyOo0u4fhd31I7iZq', 8, pop(0.92, 30), 820, 30, 42, SOFT); // szerokie kafelki: male odbicie, zeby nie nachodzily
     each('[data-encore-id=card]', 26, pop(0.76, 44), 880, 90, 34, BOUNCE);
+    jobs.forEach((job) => play(...job));
   };
 
   const loading = () => {
     const box = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'sm-load' }));
     const bars = [[30, -0.1], [52, -0.3], [40, -0.02], [24, -0.22]].map(([h, d]) => `<div style="--h:${h}px;--d:${d}s"></div>`).join('');
     const cols = Array.from({ length: 9 }, (_, i) => `<div class="col" style="--i:${i};--far:${Math.abs(i - 4)}"></div>`).join('');
-    box.innerHTML = `${cols}<div class="mark"><div class="glow"></div><div class="rip"></div><div class="rip two"></div><div class="orbit"></div>
+    box.innerHTML = `${cols}<div class="mark"><div class="glow"></div><div class="rip"></div><div class="rip two"></div>
       <div class="tile"><div class="ring"><svg viewBox="0 0 132 132"><defs><linearGradient id="sm-load-g" x1="0" y1="0" x2="1" y2="1"><stop offset=".1" stop-color="#fff"/><stop offset=".9" style="stop-color:var(--sm-accent,#1db954)"/></linearGradient></defs>
       <path fill="none" stroke="url(#sm-load-g)" stroke-width="12" stroke-linecap="round" d="M104 28A54 54 0 1 0 104 104"/></svg></div>
       <div class="eq">${bars}</div></div></div>`;
@@ -289,7 +292,7 @@
     const r = el.getBoundingClientRect(), c = getComputedStyle(el.querySelector('a') || el);
     return { text, src: el.currentSrc || el.src, x: r.x, y: r.y, w: Math.min(r.width, 320), h: r.height, font: c.font, color: c.color, radius: c.borderRadius };
   };
-  const take = (now) => ({ key: now.key, parts: [snap(now.img), snap(now.title, now.title.textContent), snap(now.sub, now.sub?.textContent)].filter(Boolean) });
+  const take = (now) => ({ at: performance.now(), key: now.key, parts: [snap(now.img), snap(now.title, now.title.textContent), snap(now.sub, now.sub?.textContent)].filter(Boolean) });
   const ghost = (p) => {
     const el = document.createElement(p.text === undefined ? 'img' : 'div');
     if (p.text === undefined) el.src = p.src; else el.textContent = p.text;
@@ -305,6 +308,8 @@
     if (label !== button) { if (button) jelly(); button = label; }
     const now = read();
     if (!now) return;
+    // pomiar paska kosztuje, a zmienia sie on co sekunde (licznik czasu): ten sam utwor mierzymy rzadko
+    if (shown && now.key === shown.key && performance.now() - shown.at < 3000) return;
     if (!shown || now.key === shown.key) { shown = take(now); return; }
     const old = shown; shown = take(now);
     if (off() || document.hidden) return;

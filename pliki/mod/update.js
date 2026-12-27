@@ -1,7 +1,7 @@
 // powiadomienie o nowej wersji: porownuje VERSION z najnowszym wydaniem na GitHubie
 // Przed kazdym wydaniem podnies VERSION tak, zeby zgadzalo sie z tagiem (v1.3 -> '1.3').
 (() => {
-  const VERSION = '1.3';
+  const VERSION = '1.4';
   const REPO = 'Goncik44/claudify';
   window.__smUpdate?.stop();
 

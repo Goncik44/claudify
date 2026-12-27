@@ -18,7 +18,7 @@
     /* bez dzwonka i aktywnosci znajomych */
     [data-testid=whats-new-feed-button],[data-testid=friend-activity-button],[data-testid=pip-toggle-button],[data-testid=fullscreen-mode-button],#sm-vis,[data-testid=action-bar-row] button[role=combobox]:has([data-sortbox-label]){display:none!important}
     /* widok glowny zajmuje tez miejsce po bibliotece */
-    [data-testid=root]>div>div:has(>#main-view),[data-testid=root]>div>#main-view{grid-column:1/3!important}
+    [data-testid=root]>div>.sm-col-main:not(#_),[data-testid=root]>div>#main-view{grid-column:1/3!important}
     /* po lewej jest na stale miejsce na dok, wiec waska biblioteka niczego nie przesuwa.
        Rozwinieta (szeroka) odsuwa strone w prawo w normalnym rozmiarze (nic sie nie zmniejsza ani nie
        uklada od nowa). To sama transformacja na karcie graficznej, wiec nie przycina */
@@ -37,7 +37,7 @@
     html.sm-side #Desktop_LeftSidebar_Id{transform:none;opacity:1;
       transition:transform .6s var(--sm-soft,cubic-bezier(.22,1,.36,1)),opacity .3s ease}
     html #Desktop_LeftSidebar_Id#Desktop_LeftSidebar_Id,
-    #Desktop_LeftSidebar_Id#Desktop_LeftSidebar_Id :is(nav,.YourLibraryX,div:has(>.YourLibraryX),header){background:transparent!important;box-shadow:none!important}
+    #Desktop_LeftSidebar_Id#Desktop_LeftSidebar_Id :is(nav,.YourLibraryX,.sm-lib-wrap,header){background:transparent!important;box-shadow:none!important}
     #Desktop_LeftSidebar_Id header button{background:transparent!important;border-radius:15px!important;transition:background .2s,scale .35s var(--sm-bounce,ease)!important}
     #Desktop_LeftSidebar_Id header button:hover{background:color-mix(in srgb,var(--sm-accent,#1db954) 45%,transparent)!important;scale:1.1}
     /* okragle przyciski naglowka z poswiata */
@@ -52,17 +52,17 @@
     html #Desktop_LeftSidebar_Id header button:is([aria-label^="Otwórz"],[aria-label^="Open"])>span:first-child{transform:none!important;margin:0!important}
     html #Desktop_LeftSidebar_Id header button:is([aria-label^="Otwórz"],[aria-label^="Open"])>span:first-child~span:not(:last-child){display:none!important}
     /* dymek "Zwiń Bibliotekę" zaslanial gorny pasek, a przycisk i tak ma napis */
-    html:has(#Desktop_LeftSidebar_Id header button:is([aria-label^="Zwiń"],[aria-label^="Collapse"]):hover) [data-tippy-root]:has([role=tooltip],[data-encore-id=tooltip]){display:none!important}
+    html.sm-no-tip [data-tippy-root]{display:none!important}
     html:not(.sm-wide) #Desktop_LeftSidebar_Id .os-scrollbar{display:none!important}
     html:not(.sm-wide) #Desktop_LeftSidebar_Id .YourLibraryX>div+div{-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 44px),transparent)}
     /* najechanie na okladke: sama cienka obwodka, bez kwadratowej poswiaty i podswietlenia wiersza */
     html:not(.sm-wide) #Desktop_LeftSidebar_Id :is([role=row],[role=row] [role=group],[role=row] [role=gridcell]),
     html:not(.sm-wide) #Desktop_LeftSidebar_Id [role=row] *::before,html:not(.sm-wide) #Desktop_LeftSidebar_Id [role=row] *::after{background:transparent!important;box-shadow:none!important}
-    #Desktop_LeftSidebar_Id [role=row] :is(img,div:has(>img)){border-radius:14px!important}
-    #Desktop_LeftSidebar_Id [role=row] [aria-labelledby*=":artist:"] :is(img,div:has(>img)){border-radius:50%!important}
+    #Desktop_LeftSidebar_Id [role=row] :is(img,.sm-imgbox){border-radius:14px!important}
+    #Desktop_LeftSidebar_Id [role=row] [aria-labelledby*=":artist:"] :is(img,.sm-imgbox){border-radius:50%!important}
     #Desktop_LeftSidebar_Id [role=row] img{outline:2px solid transparent;outline-offset:2px;transition:scale .4s var(--sm-bounce,ease),outline-color .25s!important}
     #Desktop_LeftSidebar_Id [role=row]:hover img{scale:1.13;outline-color:var(--sm-accent,#1db954)}
-    html:not(.sm-wide) #Desktop_LeftSidebar_Id [role=row]:hover div:has(>img){overflow:visible!important}
+    html:not(.sm-wide) #Desktop_LeftSidebar_Id [role=row]:hover .sm-imgbox{overflow:visible!important}
 
     /* lista utworow: zaokraglone okladki, spokojniejsze kolumny poboczne */
     #main-view [data-testid=tracklist-row] img{border-radius:9px!important;box-shadow:0 5px 14px rgba(0,0,0,.45)}
@@ -106,14 +106,24 @@
   const OPENERS = SHOW + ', button[aria-label="Widok Teraz odtwarzane"], button[aria-label="Now Playing view"], [data-testid=control-button-queue], button[aria-label="Podłącz do urządzenia"], button[aria-label="Connect to a device"]';
   let asked = -Infinity, wasOpen = false, hidAt = 0;
   // zwykle klikniecie (np. start piosenki) sie nie liczy, tylko przyciski, ktore otwieraja panel
-  const click = (e) => { if (e.target.closest?.(OPENERS)) asked = performance.now(); };
+  // edytor przejsc miedzy utworami tez otwiera sie w tym panelu, a potrafi wczytywac sie dlugo: daje mu wiecej czasu
+  const MIX = '[data-testid=tracklist-transition-gap] button';
+  const click = (e) => {
+    if (e.target.closest?.(MIX)) asked = performance.now() + 10000;
+    else if (e.target.closest?.(OPENERS)) asked = performance.now();
+  };
   // kolumna "Data dodania" znika z list, a jej miejsce przejmuje kolumna obok
   document.getElementById('sm-nodate')?.remove();
   document.head.append(Object.assign(document.createElement('style'), { id: 'sm-nodate', textContent: [2, 3, 4, 5, 6, 7, 8].map((k) =>
     `[data-sm-nodate="${k}"] :is([role=columnheader],[data-testid=tracklist-row]>*)[aria-colindex="${k}"]{display:none!important}
      [data-sm-nodate="${k}"] :is([role=columnheader],[data-testid=tracklist-row]>*)[aria-colindex="${k - 1}"]{grid-column-end:span 2}`).join('')
     // rzad z gatunkami nad "Polubionymi" (Gry, Rap, Trap...)
-    + '#main-view [data-testid=playlist-page] .contentSpacing:has(>div>[data-testid=carousel-scroller] [role=listbox]){display:none!important}' }));
+    + '#main-view [data-testid=playlist-page] .contentSpacing.sm-reco{display:none!important}'
+    // Spotify liczy i rysuje cala strone glowna naraz; sekcje poza ekranem usypiamy (zapas na powiekszane kafelki)
+    + '#main-view [data-testid=component-shelf]{content-visibility:auto;contain-intrinsic-size:auto 340px;padding:18px 56px;margin:-18px -56px}'
+    // zapas z linii wyzej wystaje poza strone: bez tego pojawia sie poziomy pasek
+    + '#main-view .main-view-container__scroll-node>[data-overlayscrollbars-viewport],#main-view .main-view-container__scroll-node [data-overlayscrollbars-viewport~=overflowXScroll]:not([data-testid=carousel-scroller]){overflow-x:hidden!important}'
+    + '#main-view .main-view-container__scroll-node>.os-scrollbar-horizontal{display:none!important}' }));
   const noDate = () => {
     for (const grid of document.querySelectorAll('#main-view [role=grid]')) {
       const k = [...grid.querySelectorAll('[role=columnheader]')].find((h) => /Data dodania|Date added/.test(h.textContent))?.getAttribute('aria-colindex');
@@ -121,7 +131,9 @@
       else if (grid.dataset.smNodate !== k) grid.dataset.smNodate = k;
     }
   };
+  const lite = !!window.Mod?.cfg?.lite;
   const tidy = () => {
+    if (lite && document.hidden) return;
     noDate();
     const hide = document.querySelector('button[aria-label="Ukryj widok Teraz odtwarzane"], button[aria-label="Hide Now Playing view"]');
     const panel = document.getElementById('Desktop_PanelContainer_Id'); // otwarty = wjechal na ekran
@@ -134,7 +146,7 @@
   let queued = 0;
   const observer = new MutationObserver(() => { queued ||= setTimeout(() => { queued = 0; tidy(); }, 30); }); // od razu, zeby panel nie zdazyl wyjechac
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'inert', 'aria-hidden'] });
-  window.__smNpv = { click, observer, timer: setInterval(tidy, 400) };
+  window.__smNpv = { click, observer, timer: setInterval(tidy, lite ? 1500 : 400) };
 
   if (window.__smSide) { removeEventListener('mousemove', window.__smSide.move); removeEventListener('mouseout', window.__smSide.out); window.__smSide.sizes?.disconnect(); }
   let timer;
@@ -160,6 +172,7 @@
   const watch = (side) => { if (side !== watched) { sizes.disconnect(); width = side.offsetWidth; sizes.observe((watched = side)); } };
   const show = (on) => {
     clearTimeout(timer); timer = null;
+    on ||= !!window.Mod?.cfg?.pinLib; // "Biblioteka zawsze widoczna" w ustawieniach
     const root = document.documentElement;
     if (root.classList.contains('sm-side') === on) return;
     const side = document.getElementById('Desktop_LeftSidebar_Id');
@@ -180,7 +193,77 @@
     else hideSoon();
   };
   const out = (e) => { if (!e.relatedTarget) hideSoon(); }; // kursor wyszedl poza okno
-  window.__smSide = { move, out, sizes };
+  // przypieta: wysuwamy od razu i pilnujemy (Spotify buduje biblioteke pozniej i potrafi ja zbudowac od nowa)
+  const pin = () => {
+    const side = document.getElementById('Desktop_LeftSidebar_Id');
+    if (!window.Mod?.cfg?.pinLib || !side) return;
+    show(true); watch(side); fit(side);
+  };
+  clearInterval(window.__smSide?.timer);
+  window.__smSide = { move, out, sizes, pin, hide: () => show(false), timer: setInterval(pin, 1000) };
+  pin();
   addEventListener('mousemove', move, { passive: true });
   addEventListener('mouseout', out);
+})();
+
+// kolumny ukladu dostaja klasy zamiast regul :has() w CSS: te kazaly przegladarce przeliczac style
+// prawie calej strony przy kazdej zmianie i przejscia przycinaly
+(() => {
+  window.__smTag?.stop();
+  const mark = (el, name) => { if (el && !el.classList.contains(name)) el.classList.add(name); };
+  // przodek lezacy bezposrednio w siatce aplikacji ([data-testid=root] > div > kolumna)
+  const column = (el) => { while (el && !el.parentElement?.parentElement?.matches('[data-testid=root]')) el = el.parentElement; return el; };
+  const tag = () => {
+    const main = document.getElementById('main-view'), panel = document.getElementById('Desktop_PanelContainer_Id');
+    mark(column(main), 'sm-col-main');
+    const title = main?.querySelector('[data-testid=entityTitle]');
+    title?.classList.toggle('sm-emoji', /\p{Extended_Pictographic}/u.test(title.textContent));
+    mark(column(panel), 'sm-col-panel');
+    mark(column(document.querySelector('aside[data-testid=now-playing-bar]')), 'sm-col-bar');
+    mark(document.querySelector('.YourLibraryX')?.parentElement, 'sm-lib-wrap');
+    mark(panel?.parentElement?.parentElement?.parentElement?.parentElement, 'sm-panel-wrap');
+    for (const list of main?.querySelectorAll('[data-testid=playlist-page] .contentSpacing>div>[data-testid=carousel-scroller] [role=listbox]') || []) mark(list.closest('.contentSpacing'), 'sm-reco');
+    for (const img of document.querySelectorAll('#Desktop_LeftSidebar_Id [role=row] img')) mark(img.parentElement.closest('div'), 'sm-imgbox');
+    for (const tip of document.querySelectorAll('[data-tippy-root] [role=tooltip]')) mark(tip.parentElement, 'sm-tipbox');
+  };
+  // tryb Lekki: zmiany strony zbieramy w paczki zamiast reagowac na kazda osobno
+  let later = 0;
+  const observer = new MutationObserver(window.Mod?.cfg?.lite ? () => { later ||= setTimeout(() => { later = 0; tag(); }, 200); } : tag);
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  tag();
+  // bez dymku nad przyciskiem zwijania biblioteki
+  const over = (e) => document.documentElement.classList.toggle('sm-no-tip',
+    !!e.target.closest?.('#Desktop_LeftSidebar_Id header button:is([aria-label^="Zwiń"],[aria-label^="Collapse"])'));
+  addEventListener('pointerover', over, true);
+  window.__smTag = { stop: () => { observer.disconnect(); removeEventListener('pointerover', over, true); } };
+})();
+
+// panel "Edytuj przejscie" (miks miedzy utworami) w kolorach motywu
+(() => {
+  document.getElementById('sm-mix-css')?.remove();
+  const P = 'aside:is([aria-label="Edytuj przejście"],[aria-label="Edit transition"])';
+  const A = 'var(--sm-accent,#1db954)';
+  const mix = (n) => `color-mix(in srgb,${A} ${n}%,transparent)`;
+  document.head.append(Object.assign(document.createElement('style'), { id: 'sm-mix-css', textContent: `
+    #main-view .sm-emoji,#main-view .sm-emoji *{-webkit-text-fill-color:currentColor!important;background:none!important;color:color-mix(in srgb,${A} 70%,#fff)!important;filter:none!important}
+    ${P} h1{font-size:19px!important;font-weight:800!important;letter-spacing:-.01em}
+    /* dwa utwory jako karty */
+    ${P} [data-encore-id=listRow]{padding:10px!important;border-radius:18px;background:${mix(10)};box-shadow:inset 0 0 0 1px ${mix(22)}}
+    ${P} [data-encore-id=listRow] img{border-radius:8px}
+    /* wykres nakladania */
+    ${P} .vjotWZZxH86K6UH3VGdT{background:linear-gradient(180deg,${mix(16)},${mix(5)} 50%,${mix(16)})!important;border-radius:24px!important;box-shadow:inset 0 0 0 1px ${mix(36)},0 14px 34px rgba(0,0,0,.45)}
+    ${P} [data-testid=transition-preview-button]{width:52px!important;height:52px!important;border-radius:50%!important;background:${A}!important;color:#fff!important;box-shadow:0 0 22px ${mix(60)};transition:scale .35s var(--sm-bounce,ease)}
+    ${P} [data-testid=transition-preview-button]:hover{scale:1.12}
+    ${P} [data-testid^=nudge-button]>span{background:${mix(34)}!important}
+    /* ustawienia wstepne: pastylki, wybrana w kolorze motywu */
+    ${P} [role=listbox] [role=option]>*{border-radius:999px!important;background:${mix(12)}!important;box-shadow:inset 0 0 0 1px ${mix(24)};color:#fff!important;transition:background .2s}
+    ${P} [role=listbox] [role=option]:hover>*{background:${mix(26)}!important}
+    ${P} [role=listbox] [role=option][aria-selected=true]>*{background:${A}!important;box-shadow:0 0 18px ${mix(55)}}
+    ${P} [role=listbox] [role=option] *{color:#fff!important}
+    /* glosnosc, EQ, filtr, beatmatching */
+    ${P} .jfTqj4n_JB4WZMyTnMfQ{background:transparent!important;box-shadow:none!important}
+    ${P} .jfTqj4n_JB4WZMyTnMfQ>*{border-radius:18px!important;background:${mix(11)}!important;box-shadow:inset 0 0 0 1px ${mix(24)};transition:background .2s,scale .35s var(--sm-bounce,ease)}
+    ${P} .jfTqj4n_JB4WZMyTnMfQ>*:hover{background:${mix(20)}!important;scale:1.015}
+    ${P} section{border-radius:20px!important;background:${mix(8)}!important;box-shadow:inset 0 0 0 1px ${mix(18)}}
+  ` }));
 })();

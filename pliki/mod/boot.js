@@ -12,10 +12,11 @@
       document.body.append(Object.assign(document.createElement('script'), { src: old.getAttribute('src'), async: false }));
     });
   };
-  const soon = () => { requestAnimationFrame(() => requestAnimationFrame(start)); setTimeout(start, 250); }; // timeout: ukryte okno nie rysuje klatek
+  const cfg = JSON.parse(localStorage.getItem('spotmod') || '{}');
+  // tryb Lekki: bez ekranu startowego, aplikacja rusza od razu
+  const soon = cfg.lite ? start : () => { requestAnimationFrame(() => requestAnimationFrame(start)); setTimeout(start, 250); }; // timeout: ukryte okno nie rysuje klatek
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon); else soon();
 
-  const cfg = JSON.parse(localStorage.getItem('spotmod') || '{}');
   // akcent, tlo i niebo wybranego motywu (te same kolory, co w themes/*.css i mod/scenes.js)
   const [accent, bg, sky] = {
     ocean: ['#4a7ff0', '#030818', '#010206,#02040b'],
@@ -45,10 +46,6 @@
     #sm-boot .glow{inset:-110px!important;background:radial-gradient(circle,color-mix(in srgb,var(--a) 55%,transparent),transparent 62%);animation:smb-breathe 1.5s ease-in-out infinite alternate;will-change:transform,opacity}
     #sm-boot .wave{border:3px solid var(--a);opacity:0;animation:smb-wave 2.2s cubic-bezier(.16,1,.3,1) .45s infinite;will-change:transform,opacity}
     #sm-boot .wave.two{animation-delay:1.55s}
-    #sm-boot .orbit{inset:-34px!important;animation:smb-turn 2.6s linear infinite;will-change:transform}
-    #sm-boot .orbit.two{inset:-62px!important;animation:smb-turn 4.2s linear infinite reverse}
-    #sm-boot .orbit::after{content:'';position:absolute;left:calc(50% - 7px);top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 18px 6px var(--a)}
-    #sm-boot .orbit.two::after{width:9px;height:9px;left:calc(50% - 4px);top:-4px}
     #sm-boot .tile{border-radius:58px!important;background:linear-gradient(150deg,color-mix(in srgb,var(--a) 62%,var(--b)),color-mix(in srgb,var(--a) 14%,var(--b)) 52%,var(--b));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.12),0 30px 70px rgba(0,0,0,.55);overflow:hidden}
     #sm-boot .tile::after{content:'';position:absolute;top:-60%;bottom:-60%;width:46%;left:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);transform:translateX(-160%) rotate(20deg);animation:smb-gloss 2.4s cubic-bezier(.6,0,.3,1) .8s infinite;will-change:transform}
     #sm-boot .ring{position:absolute;inset:26px;animation:smb-ring 1.1s cubic-bezier(.22,1,.36,1) both;will-change:transform}
@@ -63,7 +60,7 @@
     #sm-boot.ready .fill{animation:none;transform:scaleX(1);transition:transform .25s ease-out}
 
     #sm-boot.out{-webkit-app-region:no-drag;pointer-events:none}
-    #sm-boot.out .col{animation:smb-lift .8s cubic-bezier(.74,0,.22,1) both;animation-delay:calc(.24s + var(--far) * 45ms)}
+    #sm-boot.out .col{animation:smb-lift .55s cubic-bezier(.74,0,.22,1) both;animation-delay:calc(.08s + var(--far) * 30ms)}
     #sm-boot.out .logo{animation:smb-leave .26s cubic-bezier(.5,0,.75,0) both}
     #sm-boot.out .word{animation:smb-drop .18s ease-in both}
     #sm-boot.out .track{animation:smb-drop .14s ease-in both}
@@ -93,7 +90,7 @@
     <div class="stage">
       <div class="logo">
         <div class="glow"></div><div class="wave"></div><div class="wave two"></div>
-        <div class="orbit"></div><div class="orbit two"></div>
+
         <div class="tile">
           <div class="ring"><svg viewBox="0 0 120 120">
             <defs><linearGradient id="sm-boot-g" x1="0" y1="0" x2="1" y2="1"><stop offset=".1" stop-color="#fff"/><stop offset=".9" stop-color="${accent}"/></linearGradient></defs>
@@ -129,23 +126,24 @@
         boot.classList.add('out');
         // strona wskakuje sprezyscie dokladnie wtedy, gdy slupki ja odslaniaja
         document.getElementById('sm-pre')?.remove(); // tlo motywu wraca, zanim slupki cos odslonia
-        if (!still) setTimeout(() => window.__smAnim?.enter?.(), 330);
-        setTimeout(done, 1350);
-      }, 260);
+        if (!still) setTimeout(() => window.__smAnim?.enter?.(), 180);
+        setTimeout(done, 800);
+      }, 110);
     };
-    // przejscie rusza dopiero, gdy aplikacja skonczy sie mielic (pol sekundy rownych klatek), wiec nie przycina
+    // przejscie rusza, gdy aplikacja skonczy sie mielic (cwierc sekundy rownych klatek), wiec nie przycina
     const tick = (now) => {
       if (opened || !boot.isConnected) return;
       const gap = now - last;
       last = now;
       const age = now - start;
-      calm = age > 1600 && gap < 40 && loaded() ? calm + 1 : 0;
-      if ((age > 2300 && calm > 30) || age > 9000) return open();
+      // calm = od kiedy klatki ida rowno (w milisekundach, nie w klatkach: ekrany maja rozne odswiezanie)
+      calm = age > 500 && gap < 50 && loaded() ? calm || now : 0;
+      if ((age > 900 && calm && now - calm > 250) || age > 7000) return open();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    setTimeout(open, 9500); // w schowanym oknie klatki stoja
+    setTimeout(open, 7500); // w schowanym oknie klatki stoja
   };
   window.Claudify = { boot: show };
-  show();
+  if (cfg.lite) setTimeout(() => pre?.remove(), 4000); else show();
 })();

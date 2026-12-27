@@ -96,12 +96,12 @@ Tło jest rysowane na żywo za interfejsem, a panele Spotify są przezroczyste.
 ### Dolny pasek
 
 - Smukły pasek postępu i głośności w kolorze motywu.
-- Postęp płynie, a po kliknięciu dojeżdża do miejsca bez cofania.
+- Postęp płynie, a po kliknięciu i zmianie utworu jedzie do miejsca równym tempem.
 - Przycisk pełnego ekranu zastąpiony przyciskiem otwierającym wizualizator.
 
 ### Biblioteka i układ
 
-- Biblioteka jest schowana. Wysuwa się po najechaniu na lewą krawędź i chowa po odjechaniu myszką.
+- Biblioteka jest schowana. Wysuwa się po najechaniu na lewą krawędź i chowa po odjechaniu myszką. W ustawieniach można ją przypiąć na stałe.
 - Rozwinięta biblioteka odsuwa stronę, zamiast na nią nachodzić.
 - Panel „Teraz odtwarzane” sam się zwija, chyba że otworzysz go celowo.
 - **Jedno kliknięcie w wiersz puszcza piosenkę.** Ctrl i Shift nadal zaznaczają.
@@ -122,14 +122,13 @@ Tło jest rysowane na żywo za interfejsem, a panele Spotify są przezroczyste.
 
 ### Wizualizator
 
-- Cztery tryby: **Okrąg**, **Galaktyka**, **Cząsteczki**, **Matrix**.
+- Dwa tryby: **Galaktyka** i **Matrix**. Nic nie reaguje na rytm.
 - Kolory są brane z okładki, a przy zmianie utworu płynnie przechodzą.
-- Bit pochodzi z mapy uderzeń Spotify. Gdy utwór jej nie ma, mod korzysta z dźwięku z komputera, a w ostateczności udaje puls 120 BPM.
-- W panelu ustawisz tryb, FPS (30-240), jasność, siłę reakcji i przesunięcie bitu.
+- W panelu ustawisz tryb, FPS (30-240) i jasność.
 
 ### Tryb Lekki
 
-Wyłącza animacje, rozmycia, cienie i filmiki Canvas, a tło motywu stoi w miejscu. Przydaje się na słabszym komputerze.
+Bez ekranu ładowania, animacji, rozmyć, cieni i filmików Canvas; zamiast żywego tła jest kolor motywu, a wizualizator ma najwyżej 90 klatek. Przydaje się na słabszym komputerze.
 
 ## Skróty
 
@@ -163,8 +162,8 @@ Wszystko poniżej leży w folderze `pliki`.
 | `mod/lyrics.js` | ekran tekstu |
 | `mod/settings.js` | panel ustawień |
 | `mod/lite.css` | Tryb Lekki |
-| `plugins/visualizer.js` | wizualizator: okno, pasek, bit |
-| `plugins/visualizer-modes.js` | rysowanie czterech trybów |
+| `plugins/visualizer.js` | wizualizator: okno i pasek |
+| `plugins/visualizer-modes.js` | rysowanie trybów |
 | `themes/*.css` | kolory motywów |
 | `plugins-off/` | wyłączone dodatki: skróty odtwarzania, wyłącznik czasowy, plakietka z tytułem |
 | `dev/cdp.mjs` | narzędzie do testów |

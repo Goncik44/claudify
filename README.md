@@ -4,7 +4,7 @@
 
 # Claudify
 
-**Ładniejszy Spotify na Windows.** Żywe motywy, wizualizator do bitu, płynący tekst piosenek i animacje.
+**Ładniejszy Spotify na Windows.** Żywe motywy, spokojny wizualizator, płynący tekst piosenek i animacje.
 
 <a href="https://github.com/Goncik44/claudify/releases/latest/download/Claudify.zip"><img src="pliki/img/pobierz.png" alt="Pobierz teraz" width="360"></a>
 
@@ -29,13 +29,13 @@ Gotowe. Claudify uruchomi się sam, a skrót znajdziesz na pulpicie.
 | Motyw Zachód | Zmiana motywu jednym kliknięciem |
 |:---:|:---:|
 | <img src="pliki/img/zachod.jpg" alt="Motyw Zachód"> | <img src="pliki/img/panel.jpg" alt="Ustawienia"> |
-| **Wizualizator: Okrąg** | **Wizualizator: Galaktyka** |
-| <img src="pliki/img/okrag.jpg" alt="Okrąg"> | <img src="pliki/img/galaktyka.jpg" alt="Galaktyka"> |
+
+<img src="pliki/img/galaktyka.jpg" alt="Wizualizator: Galaktyka" width="100%">
 
 <img src="pliki/img/tekst.jpg" alt="Tekst piosenki" width="100%">
 
 - 🎨 5 motywów z ruchomym tłem
-- 🎧 wizualizator: Okrąg, Galaktyka, Cząsteczki, Matrix
+- 🎧 wizualizator: Galaktyka i Matrix
 - 🎤 duży tekst piosenki, płynący razem z muzyką
 - ✨ animacje przejść, zmiany utworu i polubień
 - 👆 jedno kliknięcie w piosenkę od razu ją puszcza

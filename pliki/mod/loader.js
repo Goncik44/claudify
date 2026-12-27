@@ -23,6 +23,9 @@
   if (Mod.cfg.theme === 'violet') Mod.cfg.theme = 'stars'; // Fiolet zastapiony Gwiazdami
   Mod.setTheme(Mod.cfg.theme); // jak najwczesniej, zeby nie bylo migniecia
 
+  // tryb Lekki: filmiki Canvas przy utworach sa zatrzymywane (ukrywa je lite.css); dzwiek gra poza strona
+  if (Mod.cfg.lite) document.addEventListener('play', (e) => { if (/canvaz/.test(e.target.currentSrc || '')) e.target.pause(); }, true);
+
   // rspack runtime: push chunku z callbackiem daje nam require()
   (self.rspackChunk ||= []).push([[Symbol('mod')], {}, (r) => (Mod.req = r)]);
 
@@ -53,11 +56,13 @@
 
   fetch('/mod/manifest.json').then((r) => r.json()).then(async (m) => {
     Mod.manifest = m;
+    const lite = !!Mod.cfg.lite; // tryb Lekki: bez rysunkow tel i animacji
+    if (!lite) await load('/mod/scene-draw.js'); // rysunki teł (dla miniatur; na zywo rysuje je osobny watek)
     await load('/mod/scenes.js'); // przed ustawieniami: panel rysuje z niego miniatury
     await load('/mod/lyrics.js'); // wlasny ekran tekstu
     await load('/mod/autohide.js'); // chowana biblioteka
     await load('/mod/playbar.js'); // dolny pasek
-    await load('/mod/anim.js'); // animacje
+    if (!lite) await load('/mod/anim.js'); // animacje
     await load('/mod/settings.js'); // rejestr funkcji musi istniec zanim ruszą pluginy
     load('/mod/update.js'); // powiadomienie o nowej wersji
     load('/mod/tray.js'); // okladka dla panelu przy zegarze

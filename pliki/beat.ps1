@@ -4,7 +4,7 @@
 param([switch]$Spotify)   # -Spotify: najpierw uruchom Spotify (tak robi skrot na pulpicie)
 $ErrorActionPreference = 'Stop'
 # --enable-smooth-scrolling: przewijanie kolkiem plynie zamiast skakac po 100 px
-if ($Spotify) { Start-Process "$env:APPDATA\Spotify\Spotify.exe" -ArgumentList '--enable-smooth-scrolling' }
+if ($Spotify) { Start-Process "$env:APPDATA\Spotify\Spotify.exe" -ArgumentList '--enable-smooth-scrolling','--enable-gpu-rasterization','--enable-zero-copy','--force_high_performance_gpu','--disable-crash-reporting','--disable-logging' }   # rysowanie na (mocniejszej) karcie graficznej, bez logow
 Add-Type -ReferencedAssemblies System, System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System;
 using System.Collections.Generic;

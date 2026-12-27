@@ -1,6 +1,6 @@
 // Wizualizator: ikona obok ⚙. Pelny ekran, wlasny pasek, tryby z visualizer-modes.js.
 // Zamykanie ✕/Esc, ← → zmiana trybu, rolka = glosnosc.
-// Bit: mapa uderzen z analizy Spotify; bez niej dzwiek z beat.ps1, a w ostatecznosci sztuczne 120 BPM.
+// Spokojne tla: nic nie reaguje na rytm.
 Mod.playerReady.then((p) => {
   const svg = (d) => `<svg viewBox="0 0 24 24" fill="currentColor"><path d="${d}"/></svg>`;
   const ICON = {
@@ -20,7 +20,7 @@ Mod.playerReady.then((p) => {
 
   const cfg = (Mod.cfg.viz ||= {});
   cfg.fps ??= 60;
-  cfg.mode ??= 'ring';
+  cfg.mode ??= 'galaxy';
 
   const root = document.createElement('div');
   root.id = 'sm-viz';
@@ -45,10 +45,7 @@ Mod.playerReady.then((p) => {
       #sm-viz .play:hover{background:#fff;box-shadow:0 0 30px var(--sm-accent)}
       /* Windows rysuje pod min/max/close czarne pole 53% (134x69 px ekranu): ta sama czern na reszcie gory,
          z wycieciem na to pole, wiec nie widac krawedzi; nizej lagodne zejscie do zera */
-      #sm-viz::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--cap-h) + 130px);z-index:1;pointer-events:none;
-        background:linear-gradient(rgba(0,0,0,.53) var(--cap-h),rgba(0,0,0,.47) calc(var(--cap-h) + 22px),rgba(0,0,0,.34) calc(var(--cap-h) + 46px),
-          rgba(0,0,0,.19) calc(var(--cap-h) + 72px),rgba(0,0,0,.07) calc(var(--cap-h) + 100px),transparent);
-        clip-path:polygon(0 0,calc(100% - var(--cap-w)) 0,calc(100% - var(--cap-w)) var(--cap-cut),100% var(--cap-cut),100% 100%,0 100%)}
+      #sm-viz::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--cap-h) + 130px);z-index:1;pointer-events:none;background:linear-gradient(#000 var(--cap-h),rgba(0,0,0,.72) calc(var(--cap-h) + 26px),rgba(0,0,0,.38) calc(var(--cap-h) + 62px),rgba(0,0,0,.12) calc(var(--cap-h) + 100px),transparent)}
       #sm-viz:fullscreen::after{display:none}
       #sm-viz .top{position:absolute;top:76px;right:24px;display:flex;gap:8px;z-index:3;transition:opacity .4s,transform .4s}
       /* w oknie: pas u gory do przeciagania okna (dwuklik maksymalizuje) */
@@ -93,7 +90,7 @@ Mod.playerReady.then((p) => {
       #sm-viz .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
       #sm-viz .modes button{width:auto;height:38px;border-radius:10px;background:rgba(255,255,255,.07);font-size:13px}
       #sm-viz .modes button.on{background:var(--sm-accent);color:#000;font-weight:700}
-      #sm-viz .panel .fps,#sm-viz .panel .bright,#sm-viz .panel .sync,#sm-viz .panel .force{width:100%}
+      #sm-viz .panel .fps,#sm-viz .panel .bright{width:100%}
       #sm-viz .panel small{opacity:.6}
     </style>
     <canvas class="bg"></canvas><canvas class="bg"></canvas><canvas class="fx"></canvas><div class="dim"></div><div class="drag"></div>
@@ -104,11 +101,6 @@ Mod.playerReady.then((p) => {
       <h4>Wizualizacja</h4><div class="modes"></div>
       <h4>Jasność: <span class="brightval"></span></h4>
       <input class="bright" type="range" min="20" max="100" step="1" aria-label="Jasność">
-      <h4>Siła ruchu: <span class="forceval"></span></h4>
-      <input class="force" type="range" min="0" max="150" step="5" aria-label="Siła ruchu w rytm">
-      <h4>Synchronizacja: <span class="syncval"></span></h4>
-      <input class="sync" type="range" min="-500" max="500" step="5" aria-label="Synchronizacja z bitem">
-      <small>Efekty spóźnione: w lewo. Za wcześnie: w prawo.</small>
       <h4>FPS: <span class="fpsval"></span></h4>
       <input class="fps" type="range" min="30" max="240" step="1" aria-label="Limit FPS">
       <small>Teraz: <span class="real">–</span> FPS (nie więcej niż odświeżanie monitora)</small><br><small class="live"></small>
@@ -224,25 +216,6 @@ Mod.playerReady.then((p) => {
   brightIn.value = cfg.bright; applyBright();
   brightIn.oninput = () => { cfg.bright = +brightIn.value; applyBright(); };
   brightIn.onchange = () => Mod.save();
-  const syncIn = $('.sync');
-  const applySync = () => {
-    $('.syncval').textContent = `${cfg.sync > 0 ? '+' : ''}${cfg.sync} ms`;
-    syncIn.style.setProperty('--v', `${((cfg.sync + 500) / 1000) * 100}%`);
-  };
-  cfg.sync ??= 0;
-  if (cfg.syncVersion !== 3) { cfg.sync = 0; cfg.syncVersion = 3; } // stare wartosci byly dobierane przy blednym planowaniu
-  syncIn.value = cfg.sync; applySync();
-  syncIn.oninput = () => { cfg.sync = +syncIn.value; applySync(); };
-  syncIn.onchange = () => Mod.save();
-  const forceIn = $('.force');
-  const applyForce = () => {
-    $('.forceval').textContent = `${cfg.force}%`;
-    forceIn.style.setProperty('--v', `${(cfg.force / 150) * 100}%`);
-  };
-  cfg.force ??= 100;
-  forceIn.value = cfg.force; applyForce();
-  forceIn.oninput = () => { cfg.force = +forceIn.value; applyForce(); };
-  forceIn.onchange = () => Mod.save();
   // panel ustawien znika sam: po kliknieciu obok albo po 3 s bez ruchu poza nim
   root.addEventListener('mousedown', (e) => { if (!panel.contains(e.target) && !e.target.closest('.tune')) panel.classList.remove('open'); });
   $('.tune').onclick = () => { renderModes(); panel.classList.toggle('open'); };
@@ -330,7 +303,7 @@ Mod.playerReady.then((p) => {
   const loadCover = async (src) => {
     const big = src.replace(/ab67616d0000[0-9a-f]{4}/, 'ab67616d0000b273');
     const original = src.replace(/ab67616d0000[0-9a-f]{4}/, 'ab67616d000082c1'); // pelna rozdzielczosc, jesli istnieje
-    for (const [url, cors] of [[original, true], [big, true], [src, true], [src, false]]) {
+    for (const [url, cors] of [[big, true], [src, true], [src, false]]) {
       const img = new Image();
       if (cors) img.crossOrigin = 'anonymous'; // bez tego nie da sie odczytac pikseli
       img.src = url;
@@ -346,117 +319,46 @@ Mod.playerReady.then((p) => {
       if (src !== coverSrc) return;
       oldArt = art; art = sharp; oldShades = shades; goal = colors; mix = 0;
       showBg();
+      // ostrzejsza wersja podmienia sie po cichu, jesli nie przeskoczono dalej
+      setTimeout(async () => {
+        if (src !== coverSrc) return;
+        const full = new Image(); full.crossOrigin = 'anonymous'; full.src = original;
+        try { await full.decode(); const bmp = await createImageBitmap(full, { resizeWidth: 1000, resizeHeight: 1000, resizeQuality: 'high' }); if (src === coverSrc) art = bmp; } catch { }
+      }, 700);
       return;
     }
   };
 
-  // --- mapa uderzen Spotify (analiza utworu) ---
-  // prosimy wlasnym mechanizmem zapytan aplikacji: logowanie dolacza ona sama, tokenu nie czytamy
-  let api;
-  const findApi = () => {
-    const main = document.querySelector('#main');
-    const stack = [main?.[Object.keys(main).find((k) => k.startsWith('__reactContainer'))]];
-    while (stack.length) {
-      const f = stack.pop();
-      if (!f) continue;
-      const v = f.memoizedProps?.instance;
-      if (v?.build && v?.resetPendingRequests) return v;
-      stack.push(f.child, f.sibling);
-    }
-  };
-  const maps = new Map(); // uri -> mapa albo null (brak analizy)
-  const loadMap = async (id) => {
-    if (maps.has(id) || !id?.startsWith('spotify:track:')) return;
-    maps.set(id, null);
-    if (maps.size > 30) maps.delete(maps.keys().next().value);
-    try {
-      api ||= findApi();
-      const { body } = await api.build().withHost('https://spclient.wg.spotify.com')
-        .withPath(`/audio-attributes/v1/audio-analysis/${id.split(':')[2]}`).withQueryParameters({ format: 'json' }).send();
-      if (!body?.beats?.length) return;
-      const segs = body.segments || [], clamp = (v) => Math.max(0, Math.min(1, v));
-      const loudness = body.track?.loudness ?? -10;
-      maps.set(id, {
-        bpm: Math.round(body.track?.tempo || 0),
-        beats: body.beats.map((b) => b.start * 1000),
-        // sila: glosny fragment i ostry atak dokladnie na uderzeniu; cicha gadka wychodzi blisko zera
-        hits: body.beats.map((b) => {
-          const from = passed(segs, b.start - 0.08, (x) => x.start), near = [];
-          for (let i = from; i < segs.length && segs[i].start < b.start + 0.08; i++) near.push(segs[i]);
-          const x = near.sort((a, c) => c.loudness_max - a.loudness_max)[0] || segs[passed(segs, b.start, (y) => y.start) - 1];
-          if (!x) return { power: 0, pitches: [] };
-          const loud = clamp((x.loudness_max - loudness + 8) / 8);
-          const attack = near.length ? clamp((x.loudness_max - x.loudness_start - 3) / 10) : 0.15;
-          return { power: loud * (0.55 + 0.45 * attack), pitches: x.pitches };
-        }),
-      });
-    } catch (e) { maps.delete(id); Mod.log('visualizer: brak mapy uderzen:', e.message); }
-  };
-  // ile elementow tablicy zaczyna sie nie pozniej niz t
-  const passed = (arr, t, at = (x) => x) => {
-    let lo = 0, hi = arr.length;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (at(arr[m]) <= t) lo = m + 1; else hi = m; }
-    return lo;
-  };
-  let beatIndex = 0, warmed;
-  // kazdy odtwarzany utwor (i nastepny z kolejki) dostaje mape od razu, takze przy zamknietym wizualizatorze
+  // okladka nastepnego utworu pobiera sie z wyprzedzeniem
   setInterval(() => {
     const st = p.getState();
-    loadMap(st?.item?.uri);
-    loadMap(st?.nextItems?.[0]?.uri);
     const next = coverUrl(st?.nextItems?.[0]);
-    if (next && next !== warmed) { warmed = next; const img = new Image(); img.crossOrigin = 'anonymous'; img.src = next.replace(/ab67616d0000[0-9a-f]{4}/, 'ab67616d000082c1'); }
+    if (next && next !== warmed) { warmed = next; const img = new Image(); img.crossOrigin = 'anonymous'; img.src = next.replace(/ab67616d0000[0-9a-f]{4}/, 'ab67616d0000b273'); }
   }, 1000);
 
-  // --- prawdziwy dzwiek z pomocnika beat.ps1; bez niego udawany puls ---
-  const sound = { at: 0, bass: 0, kick: false, raw: [] };
-  let ws = null, wsRetry = 0;
-  const connect = () => {
-    if (ws || performance.now() < wsRetry) return;
-    wsRetry = performance.now() + 3000;
-    ws = new WebSocket('ws://127.0.0.1:47800');
-    ws.onmessage = (e) => {
-      const d = JSON.parse(e.data);
-      sound.at = performance.now(); sound.bass = d.b / 100; sound.raw = d.s; sound.bpm = d.bpm;
-      // przy znanym tempie uderzenie planujemy sami (z przesunieciem z suwaka, takze do przodu)
-      sound.period = d.n >= 0 ? d.p : 0;
-      if (sound.period) {
-        let at = sound.at + d.n + cfg.sync;
-        // liczy sie tylko faza: najblizsza przyszla chwila w siatce (40 ms zapasu na spozniona wiadomosc)
-        while (at < sound.at - 40) at += sound.period;
-        while (at >= sound.at - 40 + sound.period) at -= sound.period;
-        while (at < sound.lastHit + sound.period * 0.5) at += sound.period; // to uderzenie juz bylo
-        sound.nextAt = at;
-      }
-      sound.kick ||= !!d.k;
-    };
-    ws.onclose = () => { ws = null; };
-  };
-  sound.lastHit = 0; sound.nextAt = 0; sound.period = 0;
-  const bands = new Array(32).fill(0);
-  let kickEnv = 0, bassEnv = 0, lastFake = 0;
   const coverUrl = (item) => {
     const u = (item?.images || item?.album?.images || []).at(-1)?.url;
     return u?.startsWith('spotify:image:') ? `https://i.scdn.co/image/${u.slice(14)}` : null;
   };
   // tytul: stary odplywa w gore, nowy wplywa od dolu
-  let leaving;
+  let leaving, wanted;
   const showTitle = async (name, artists) => {
-    leaving?.cancel();
-    const out = leaving = meta.animate([{ opacity: 0, transform: 'translateY(-12px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
-    try { await out.finished; } catch { return; } // w miedzyczasie kolejny utwor
-    meta.querySelector('b').textContent = name;
-    meta.querySelector('span').textContent = artists;
-    out.cancel();
-    meta.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    wanted = [name, artists];
+    if (leaving) return; // juz wygasza: za chwile wstawi najnowszy tytul
+    leaving = meta.animate([{ opacity: 0, transform: 'translateY(-10px)' }], { duration: 90, easing: 'ease-in', fill: 'forwards' });
+    await leaving.finished.catch(() => {});
+    meta.querySelector('b').textContent = wanted[0];
+    meta.querySelector('span').textContent = wanted[1];
+    leaving.cancel(); leaving = null;
+    meta.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
   };
   let coverSrc, raf, last = 0, prev = 0, clock = 0, level = 0, uri, frames = 0, counted = 0;
   const icon = (el, name) => { if (el.dataset.icon !== name) { el.dataset.icon = name; el.innerHTML = ICON[name]; } };
 
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
-    const lite = window.Mod?.cfg?.lite; // tryb Lekki: 30 klatek i mniejsze plotno
-    const interval = 1000 / (lite ? Math.min(cfg.fps, 30) : cfg.fps);
+    const lite = window.Mod?.cfg?.lite; // tryb Lekki: najwyzej 90 klatek i mniejsze plotno
+    const interval = 1000 / (lite ? Math.min(cfg.fps, 90) : cfg.fps);
     if (now - last < interval - 0.5) return;
     last = now - ((now - last) % interval);
     const dt = Math.min(0.1, (now - prev) / 1000);
@@ -473,12 +375,11 @@ Mod.playerReady.then((p) => {
       loadCover(src);
     }
     if (s.item?.uri !== uri) {
-      uri = s.item?.uri; gliding = true; beatIndex = 0; // pasek zjezdza na poczatek zamiast skakac
-      loadMap(uri);
+      uri = s.item?.uri; gliding = true; // pasek zjezdza na poczatek zamiast skakac
       showTitle(s.item?.name ?? '', s.item?.artists?.map((x) => x.name).join(', ') ?? '');
     }
 
-    mix = Math.min(1, mix + dt / 1.2);
+    mix = Math.min(1, mix + dt / 0.45);
     paint();
     const colors = shades, accent = `rgb(${colors[0].join(',')})`;
 
@@ -491,45 +392,12 @@ Mod.playerReady.then((p) => {
     level += ((s.isPaused ? 0 : 1) - level) * ease(8);
     if (s.isPaused && level < 0.02) level = 0; // pauza: wszystko staje
     clock += dt * level;
-    if (isOpen() && !document.hidden) connect();
-    const live = now - sound.at < 500;
-    if (s.isPaused) { sound.kick = false; sound.raw = []; sound.bass = 0; } // inne dzwieki z komputera nie ruszaja efektow
-    const fake = Math.pow(1 - ((pos / 1000) * 2 % 1), 3); // bez pomocnika: sztuczne 120 BPM
-    const map = maps.get(uri), songAt = pos - cfg.sync + dt * 500; // pol klatki zapasu
-    const force = (cfg.force ?? 100) / 100, struck = map?.hits[beatIndex - 1];
-    bands.forEach((v, i) => {
-      // z mapa slupki skacza tylko na uderzeniach; glos i melodia ich nie ruszaja
-      const want = map ? (struck && !s.isPaused ? Math.sqrt(kickEnv) * (0.7 + 0.5 * (struck.pitches[(i * 12 / 32) | 0] ?? 0)) * (0.85 + 0.15 * Math.sin(i * 2.7 + beatIndex)) : 0)
-        : live ? (sound.raw[i] || 0) / 100 : Math.abs(Math.sin(clock * 3.1 + i * 0.23) * 0.5 + Math.sin(clock * 5.7 - i * 0.41) * 0.3) * level;
-      const to = Math.min(1, want * force);
-      bands[i] = v + (to - v) * ease(to > v ? 40 : 12); // szybki atak, wolne opadanie
-    });
-    // uderzenie w tej klatce: z planu (pol klatki zapasu), bez tempa prosto z pomocnika
-    let hit = !s.isPaused && !live && !map && fake > 0.8 && lastFake <= 0.8;
-    if (map) { // gotowa mapa wygrywa ze zgadywaniem z dzwieku; skok po utworze nie odpala uderzenia
-      const i = passed(map.beats, songAt);
-      hit = !s.isPaused && i > beatIndex && i - beatIndex <= 2 && map.hits[i - 1].power > 0.2;
-      beatIndex = i;
-    } else if (live && !s.isPaused) {
-      if (!sound.period) hit = sound.kick;
-      else if (now >= sound.nextAt - dt * 500) { hit = true; sound.lastHit = sound.nextAt; sound.nextAt += sound.period; }
-    }
-    lastFake = fake;
-    kickEnv = hit ? (map ? map.hits[beatIndex - 1].power : 1) : kickEnv * Math.exp(-dt * (map ? 5 : 7));
-    sound.kick = false;
-    bassEnv += ((live ? sound.bass : 0) - bassEnv) * ease(sound.bass > bassEnv ? 25 : 8);
-    if (s.isPaused) kickEnv = bassEnv = 0;
-    const beat = s.isPaused ? 0 : Math.min(1, force * (map ? kickEnv : live ? Math.max(kickEnv, bassEnv * bassEnv * 0.25) : fake));
-    if (!force) hit = false;
-    if (panel.classList.contains('open')) $('.live').textContent = map ? `Bit: mapa Spotify, ${map.bpm} BPM` : live ? `Dźwięk: na żywo${sound.bpm ? `, ${sound.bpm} BPM` : ''}` : 'Dźwięk: brak pomocnika (puls udawany)';
-    const treble = bands.slice(20).reduce((a, b) => a + b, 0) / 12;
-
     const m = mode();
     if (!m) return;
     const cx = w / 2, cy = (h - 240) / 2 + 30;
     const size = Math.max(150, Math.min(w * 0.34, (h - 240) * 0.5));
     g.save();
-    m.draw({ g, w, h, cx, cy, size, t: clock, dt, level, beat, hit, bands, treble, colors, target: goal, cover: art });
+    m.draw({ g, w, h, cx, cy, size, t: clock, dt, level, colors, target: goal, cover: art });
     g.restore();
 
     if (m.art) {
@@ -589,14 +457,11 @@ Mod.playerReady.then((p) => {
   const close = () => {
     if (!isOpen()) return;
     root.classList.remove('open', 'idle'); panel.classList.remove('open');
-    ws?.close(); wsRetry = 0;
     clearTimeout(idleTimer);
     stopTimer = setTimeout(() => cancelAnimationFrame(raf), 500); // po animacji wyjscia
     if (document.fullscreenElement === root) document.exitFullscreen();
   };
   $('.x').onclick = close;
-  // zminimalizowane okno: pomocnik audio nie ma dla kogo liczyc
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { ws?.close(); wsRetry = 0; } });
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch((e) => Mod.log('visualizer:', e.message));
   $('.full').onclick = toggleFull;
   window.addEventListener('keydown', (e) => {
